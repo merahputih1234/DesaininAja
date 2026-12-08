@@ -8,4 +8,7 @@
 | 3-11 | Lihat roadmap | Belum |
 
 ## Catatan verifikasi Tahap 1
-(isi output php -v, php artisan --version, php artisan db:show)
+(isi output php -v, php artisan --version, php artisan db:show)| 0 | Analisis, arsitektur, ERD, roadmap | Selesai |
+| 1 | Lingkungan Windows + skeleton Laravel 13 | Selesai |
+| 2 | Migration, seeder historis, login role | Selesai (menunggu uji 403 dan seeder ulang) |
+| 3 | Sanctum, API v1, Policies, ledger service, tes | Belum |

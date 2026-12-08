@@ -32,7 +32,7 @@ class HistoricalDataSeeder extends Seeder
                 [3,  '2026-11-10', 'Warung Pak Jeng',             'umkm',      'poster-feeds-umkm', 'Poster promo menu',         1, 40000,  false, 'selesai',    'Fadila', 40000,  'pelunasan'],
                 [4,  '2026-11-13', 'Rizky A.',                    'mahasiswa', 'cv',                'CV',                        1, 30000,  false, 'selesai',    'Della',  30000,  'pelunasan'],
                 [5,  '2026-11-15', 'Kedai Muda-Mudi',             'umkm',      'poster-feeds-umkm', 'Poster promo menu (express)', 1, 50000, true,  'selesai',    'Fadila', 50000,  'pelunasan'],
-                [6,  '2026-11-18', 'Salsa M.',                    'mahasiswa', 'cv',                'CV kreatif (express)',      1, 45000,  true,  'dibatalkan', 'Della',  22500,  'dp'],
+                [6,  '2026-11-18', 'Salsa M.',                    'mahasiswa', 'cv',                'CV kreatif (express)',      1, 45000,   true,    'menunggu_pelunasan', 'Della', 22500, 'dp'],
                 [7,  '2026-11-20', 'Muslimat NU Teluk',           'event',     'poster-feeds-umkm', 'Poster promo x2',           2, 45000,  false, 'selesai',    'Della',  90000,  'pelunasan'],
                 [8,  '2026-11-23', 'ZOI Thrifting',               'umkm',      'poster-feeds-umkm', 'Poster promo (express)',    1, 45000,  true,  'selesai',    'Fadila', 45000,  'pelunasan'],
                 [9,  '2026-11-25', 'Toko Imam',                   'umkm',      'banner-baliho',     'Banner toko',               1, 100000, false, 'selesai',    'Della',  100000, 'pelunasan'],
@@ -92,7 +92,7 @@ class HistoricalDataSeeder extends Seeder
             // Modal awal & beban: tanggal tidak tersedia di laporan -> TIDAK dikarang.
             $others = [
                 ['TRX-H-00', $cat['capital_in'], 'in',  100000, 'Modal awal kas kelompok', null],
-                ['TRX-H-11', $cat['expense'],    'out', 90000,  'Biaya iklan media sosial (3 minggu x Rp30.000); tanggal rinci tidak tersedia',
+                ['TRX-H-11', $cat['expense'], 'out', 15000, 'Biaya iklan media sosial; tanggal rinci tidak tersedia',
                     DB::table('expense_categories')->where('name', 'Iklan')->value('id')],
                 ['TRX-H-12', $cat['expense'],    'out', 45000,  'Biaya operasional: cetak sampel dan kuota tambahan; tanggal rinci tidak tersedia',
                     DB::table('expense_categories')->where('name', 'Operasional')->value('id')],
@@ -126,14 +126,14 @@ class HistoricalDataSeeder extends Seeder
         $cash    = $net('', 'in');
         $profit  = $revenue - $expense;
 
-        $expected = ['pendapatan' => 607500, 'beban' => 135000, 'laba' => 472500, 'saldo' => 572500];
+        $expected = ['pendapatan' => 607500, 'beban' => 60000, 'laba' => 547500, 'saldo' => 647500];
         $actual   = ['pendapatan' => $revenue, 'beban' => $expense, 'laba' => $profit, 'saldo' => $cash];
 
         if ($actual !== $expected) {
             throw new \RuntimeException('Data historis tidak cocok! ' . json_encode(['harusnya' => $expected, 'hasil' => $actual]));
         }
         if ($this->command) {
-            $this->command->info('Data historis OK: pendapatan 607.500 | beban 135.000 | laba 472.500 | saldo 572.500');
+            $this->command->info('Data historis OK: pendapatan 607.500 | beban 60.000 | laba 547.500 | saldo 647.500');
         }
     }
 }
