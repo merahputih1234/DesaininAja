@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             ReferenceSeeder::class,
             HistoricalDataSeeder::class,
+            PublicContentSeeder::class,
         ]);
     }
 }
