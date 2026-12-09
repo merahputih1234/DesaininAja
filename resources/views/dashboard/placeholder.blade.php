@@ -1,36 +1,40 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} – DesaininAja</title>
-    <style>
-        body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f4f6;color:#111827}
-        header{background:#0f1f3d;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-        header a{color:#a5f3fc;font-size:14px;text-decoration:none;margin-right:12px}
-        main{max-width:720px;margin:32px auto;padding:0 16px}
-        .box{background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-        .tag{display:inline-block;background:#cffafe;color:#155e75;padding:2px 10px;border-radius:999px;font-size:13px}
-        .ok{background:#ecfdf5;color:#065f46;padding:9px 12px;border-radius:8px;font-size:14px;margin-bottom:12px}
-        button{padding:8px 14px;border:0;border-radius:8px;background:#06b6d4;color:#fff;cursor:pointer}
-    </style>
-</head>
-<body>
-<header>
-    <strong>DesaininAja</strong>
-    <div style="display:flex;align-items:center">
-        <a href="{{ route('password.edit') }}">Ganti kata sandi</a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
-    </div>
-</header>
-<main>
-    <div class="box">
-        @if (session('status'))<div class="ok">{{ session('status') }}</div>@endif
-        <h2>{{ $title }}</h2>
-        <p>Halo, <strong>{{ auth()->user()->name }}</strong>
-           <span class="tag">{{ auth()->user()->role->label }}</span></p>
-        <p>Login berhasil. Halaman ini hanya placeholder; isi dashboard dibangun di tahap berikutnya.</p>
-    </div>
-</main>
-</body>
-</html>
+@extends('layouts.internal')
+@section('title', 'Dashboard')
+@section('heading', 'Halo, ' . auth()->user()->name)
+@section('content')
+@php
+    $user = auth()->user();
+    $isAdmin = $user->hasRole('admin');
+    $isKaryawan = $user->hasRole('karyawan');
+
+    $open = \App\Models\Order::visibleTo($user)->whereNotIn('status', ['selesai', 'dibatalkan']);
+    $openCount = (clone $open)->count();
+    $nextDeadline = (clone $open)->whereNotNull('deadline_at')->orderBy('deadline_at')->first();
+
+    $cards = [[
+        $isKaryawan ? 'Pesanan saya' : 'Pesanan',
+        $openCount . ' pesanan sedang berjalan' . ($nextDeadline ? ', deadline terdekat ' . $nextDeadline->deadline_at->translatedFormat('d M Y') : ''),
+        route('orders.index'),
+    ]];
+    if (! $isKaryawan) {
+        $cards[] = ['Pelanggan', 'Daftar dan riwayat pelanggan', route('customers.index')];
+    }
+    if ($isAdmin) {
+        $newRequests = \App\Models\OrderRequest::where('status', 'baru')->count();
+        $cards[] = ['Permintaan website', $newRequests . ' permintaan baru menunggu', route('admin.requests.index')];
+        $cards[] = ['Layanan dan harga', 'Ubah harga dan daftar layanan', route('admin.services.index')];
+        $cards[] = ['Portofolio', 'Kelola karya yang tampil di website', route('admin.portfolio.index')];
+        $cards[] = ['Testimoni', 'Kelola testimoni klien', route('admin.testimonials.index')];
+        $cards[] = ['Kontak dan teks halaman', 'WhatsApp, Instagram, dan teks Tentang Kami', route('admin.content.edit')];
+    }
+@endphp
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    @foreach ($cards as [$title, $text, $href])
+        <a href="{{ $href }}" class="rounded-xl border border-navy-100 bg-white p-5 transition-colors hover:border-cyan-500">
+            <h2 class="font-display text-lg font-extrabold">{{ $title }}</h2>
+            <p class="mt-1 text-sm text-navy-700">{{ $text }}</p>
+        </a>
+    @endforeach
+</div>
+<p class="mt-8 text-sm text-navy-500">Ringkasan keuangan dan grafik akan ditambahkan di tahap berikutnya.</p>
+@endsection

@@ -36,3 +36,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/konten', [SiteContentController::class, 'edit'])->name('content.edit');
     Route::put('/konten', [SiteContentController::class, 'update'])->name('content.update');
 });
+
+require __DIR__ . '/internal.php';

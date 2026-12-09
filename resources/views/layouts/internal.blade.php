@@ -5,13 +5,15 @@
         'admin' => [
             ['Dashboard', url('/admin'), 'admin'],
             ['Permintaan website', route('admin.requests.index'), 'admin/permintaan*'],
+            ['Pesanan', route('orders.index'), 'pesanan*'],
+            ['Pelanggan', route('customers.index'), 'pelanggan*'],
             ['Layanan dan harga', route('admin.services.index'), 'admin/layanan*'],
             ['Portofolio', route('admin.portfolio.index'), 'admin/portofolio*'],
             ['Testimoni', route('admin.testimonials.index'), 'admin/testimoni*'],
             ['Kontak dan teks halaman', route('admin.content.edit'), 'admin/konten*'],
         ],
-        'bendahara' => [['Dashboard', url('/bendahara'), 'bendahara']],
-        'karyawan' => [['Dashboard', url('/karyawan'), 'karyawan']],
+        'bendahara' => [['Dashboard', url('/bendahara'), 'bendahara'], ['Pesanan', route('orders.index'), 'pesanan*'], ['Pelanggan', route('customers.index'), 'pelanggan*']],
+        'karyawan' => [['Dashboard', url('/karyawan'), 'karyawan'], ['Pesanan saya', route('orders.index'), 'pesanan*']],
         default => [],
     };
     $newRequests = $role === 'admin' ? \App\Models\OrderRequest::where('status', 'baru')->count() : 0;

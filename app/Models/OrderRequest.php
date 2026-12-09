@@ -26,7 +26,7 @@ class OrderRequest extends Model
     protected $fillable = [
         'request_no', 'name', 'whatsapp', 'email', 'customer_type', 'service_id', 'service_name',
         'is_express', 'deadline', 'brief', 'reference_link', 'status', 'admin_note',
-        'handled_by', 'handled_at', 'ip_address',
+        'handled_by', 'handled_at', 'ip_address', 'order_id',
     ];
 
     protected function casts(): array

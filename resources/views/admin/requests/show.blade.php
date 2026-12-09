@@ -25,6 +25,7 @@
     <section class="rounded-xl border border-navy-100 bg-white p-6">
         @if ($req->status === 'dijadikan_pesanan')
             <p class="text-sm">Permintaan ini sudah menjadi pesanan.</p>
+            @if ($req->order_id)<a href="{{ route('orders.show', $req->order_id) }}" class="btn-secondary mt-3 w-full">Buka pesanan</a>@endif
         @else
             <form method="POST" action="{{ route('admin.requests.update', $req) }}" class="space-y-4">
                 @csrf @method('PATCH')
@@ -42,8 +43,10 @@
                     @error('admin_note')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
                 </div>
                 <button class="btn-primary w-full">Simpan status</button>
-                <p class="text-xs text-navy-500">Mengubah permintaan menjadi pesanan resmi tersedia di Tahap 5.</p>
             </form>
+            @if ($req->status !== 'ditolak')
+                <a href="{{ route('orders.create', ['permintaan' => $req->id]) }}" class="btn-secondary mt-4 w-full">Buat pesanan dari permintaan ini</a>
+            @endif
         @endif
     </section>
 </div>
