@@ -54,14 +54,14 @@
     <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-3">
         <div>
             <p class="font-display text-xl font-extrabold text-white">Desainin<span class="text-cyan-400">Aja</span></p>
-            <p class="mt-3 max-w-xs text-sm leading-relaxed">Jasa desain grafis dari {{ config('desaininaja.city') }} untuk UMKM, mahasiswa, organisasi, dan panitia acara.</p>
+            <p class="mt-3 max-w-xs text-sm leading-relaxed">Jasa desain grafis dari {{ Site::setting('city') }} untuk UMKM, mahasiswa, organisasi, dan panitia acara.</p>
         </div>
         <div class="text-sm">
             <p class="font-semibold text-white">Hubungi kami</p>
             <ul class="mt-3 space-y-2">
                 @if ($wa)<li><a href="{{ $wa }}" class="hover:text-cyan-300" rel="noopener" target="_blank">WhatsApp</a></li>@endif
-                @if ($ig)<li><a href="{{ $ig }}" class="hover:text-cyan-300" rel="noopener" target="_blank">Instagram &#64;{{ ltrim(config('desaininaja.instagram'), '@') }}</a></li>@endif
-                @if (config('desaininaja.email'))<li><a href="mailto:{{ config('desaininaja.email') }}" class="hover:text-cyan-300">{{ config('desaininaja.email') }}</a></li>@endif
+                @if ($ig)<li><a href="{{ $ig }}" class="hover:text-cyan-300" rel="noopener" target="_blank">Instagram &#64;{{ ltrim(Site::setting('instagram'), '@') }}</a></li>@endif
+                @if (Site::setting('email'))<li><a href="mailto:{{ Site::setting('email') }}" class="hover:text-cyan-300">{{ Site::setting('email') }}</a></li>@endif
             </ul>
         </div>
         <div class="text-sm">

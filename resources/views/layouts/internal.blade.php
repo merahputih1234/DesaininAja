@@ -2,7 +2,14 @@
     $user = auth()->user();
     $role = $user?->role?->name;
     $links = match ($role) {
-        'admin' => [['Dashboard', url('/admin'), 'admin'], ['Permintaan website', route('admin.requests.index'), 'admin/permintaan*']],
+        'admin' => [
+            ['Dashboard', url('/admin'), 'admin'],
+            ['Permintaan website', route('admin.requests.index'), 'admin/permintaan*'],
+            ['Layanan dan harga', route('admin.services.index'), 'admin/layanan*'],
+            ['Portofolio', route('admin.portfolio.index'), 'admin/portofolio*'],
+            ['Testimoni', route('admin.testimonials.index'), 'admin/testimoni*'],
+            ['Kontak dan teks halaman', route('admin.content.edit'), 'admin/konten*'],
+        ],
         'bendahara' => [['Dashboard', url('/bendahara'), 'bendahara']],
         'karyawan' => [['Dashboard', url('/karyawan'), 'karyawan']],
         default => [],

@@ -18,24 +18,29 @@ class PublicController extends Controller
 {
     /** Layanan aktif dari tabel services (dibaca defensif agar cocok dengan skema Tahap 2). */
     private function activeServices(): Collection
-    {
-        return DB::table('services')->orderBy('id')->get()
-            ->filter(fn ($s) => (bool) ($s->is_active ?? true) && ! str_contains(strtolower($s->name), 'express'))
-            ->map(function ($s) {
-                $s->price_label = Site::priceRange($s->price_min ?? $s->price ?? null, $s->price_max ?? null);
-                $s->blurb = $s->description ?? Site::serviceBlurb($s->name);
+{
+    return DB::table('services')
+        ->whereNull('deleted_at')
+        ->where('is_active', true)
+        ->where('is_addon', false)
+        ->orderBy('sort_order')->orderBy('id')
+        ->get()
+        ->map(function ($s) {
+            $s->price_label = Site::priceRange($s->price_min, $s->price_max);
+            $s->blurb = $s->description ?: Site::serviceBlurb($s->name);
 
-                return $s;
-            })
-            ->values();
-    }
+            return $s;
+        });
+}
 
-    private function expressFee(): int
-    {
-        $express = DB::table('services')->where('name', 'like', '%xpress%')->first();
+private function expressFee(): int
+{
+    $express = DB::table('services')
+        ->whereNull('deleted_at')->where('is_active', true)->where('is_addon', true)
+        ->orderBy('sort_order')->first();
 
-        return (int) ($express->price_min ?? $express->price ?? config('desaininaja.express_fee'));
-    }
+    return (int) ($express->price_min ?? config('desaininaja.express_fee'));
+}
 
     private function testimonials(): Collection
     {
@@ -100,7 +105,7 @@ class PublicController extends Controller
             'whatsapp'       => ['required', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
             'email'          => ['nullable', 'email', 'max:150'],
             'customer_type'  => ['required', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
-            'service_id'     => ['nullable', 'integer', 'exists:services,id'],
+            'service_id'     => ['nullable', 'integer', Rule::exists('services', 'id')->whereNull('deleted_at')->where('is_active', true)->where('is_addon', false)],
             'is_express'     => ['nullable', 'boolean'],
             'deadline'       => ['nullable', 'date', 'after_or_equal:today'],
             'brief'          => ['required', 'string', 'min:20', 'max:2000'],

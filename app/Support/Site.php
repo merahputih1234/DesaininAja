@@ -4,6 +4,19 @@ namespace App\Support;
 
 final class Site
 {
+    /** Nilai dari CMS (site_contents). Bila admin belum pernah menyimpan key itu, pakai .env/config. */
+    public static function setting(string $key): ?string
+    {
+        if (SiteContent::has($key)) {
+            $value = SiteContent::get($key);
+
+            return $value === '' ? null : $value;
+        }
+        $fallback = config("desaininaja.$key");
+
+        return $fallback === '' || $fallback === null ? null : (string) $fallback;
+    }
+
     public static function rupiah(int|string|null $value): string
     {
         return $value === null || $value === '' ? '-' : 'Rp' . number_format((int) $value, 0, ',', '.');
@@ -31,8 +44,8 @@ final class Site
 
     public static function whatsappUrl(?string $text = null, ?string $number = null): ?string
     {
-        $number = $number ?? (string) config('desaininaja.whatsapp');
-        if ($number === '') {
+        $number = $number ?? self::setting('whatsapp');
+        if ($number === null || $number === '') {
             return null;
         }
 
@@ -41,7 +54,7 @@ final class Site
 
     public static function instagramUrl(): ?string
     {
-        $handle = ltrim((string) config('desaininaja.instagram'), '@');
+        $handle = ltrim((string) self::setting('instagram'), '@');
 
         return $handle === '' ? null : 'https://instagram.com/' . $handle;
     }
