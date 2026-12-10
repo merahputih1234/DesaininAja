@@ -53,6 +53,8 @@ class OrderService
         'menunggu_revisi'     => ['sedang_dikerjakan'],
     ];
 
+    public function __construct(private PaymentService $payments) {}
+
     private const AUDIT_FIELDS = ['order_no', 'customer_id', 'designer_id', 'status', 'deadline_at', 'brief', 'total_price', 'is_express', 'revision_count', 'cancel_reason'];
 
     public function isTerminal(string $status): bool
@@ -169,9 +171,9 @@ class OrderService
         });
     }
 
-    public function transition(Order $order, string $to, User $by, ?string $reason = null): Order
+    public function transition(Order $order, string $to, User $by, ?string $reason = null, ?string $notes = null): Order
     {
-        return DB::transaction(function () use ($order, $to, $by, $reason) {
+        return DB::transaction(function () use ($order, $to, $by, $reason, $notes) {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($to, $this->allowedNext($order, $by), true)) {
@@ -184,10 +186,21 @@ class OrderService
                 throw ValidationException::withMessages(['reason' => 'Alasan pembatalan wajib diisi.']);
             }
 
+            if ($to === 'selesai' && $this->payments->paidAmount($order->id) < (int) $order->total_price) {
+                throw ValidationException::withMessages(['status' => 'Pesanan belum lunas. Catat pelunasan dulu sebelum menandai selesai.']);
+            }
+
             $before = $order->only(self::AUDIT_FIELDS);
             $attrs = ['status' => $to];
             if ($to === 'menunggu_revisi') {
                 $attrs['revision_count'] = (int) $order->revision_count + 1;
+                DB::table('order_revisions')->insert([
+                    'order_id' => $order->id, 'number' => $attrs['revision_count'], 'notes' => $notes,
+                    'requested_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            if ($order->status === 'menunggu_revisi' && $to === 'sedang_dikerjakan') {
+                DB::table('order_revisions')->where('order_id', $order->id)->whereNull('resolved_at')->update(['resolved_at' => now(), 'updated_at' => now()]);
             }
             if ($to === 'dibatalkan') {
                 $attrs['cancelled_at'] = now();

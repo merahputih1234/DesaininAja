@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\FinancialTransaction;
+use App\Models\Payment;
+use App\Services\LedgerService;
+use App\Services\PaymentService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class FinanceController extends Controller
+{
+    private const KINDS = ['expense' => 'Pengeluaran', 'capital_in' => 'Tambahan modal', 'owner_withdrawal' => 'Penarikan pemilik'];
+
+    public function __construct(private LedgerService $ledger, private PaymentService $payments) {}
+
+    private function financeOnly(Request $request): void
+    {
+        abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
+    }
+
+    /** Buku kas dan ringkasan: admin dan bendahara. */
+    public function index(Request $request): View
+    {
+        $this->financeOnly($request);
+        $status = $request->query('status');
+
+        $rows = DB::table('financial_transactions as f')
+            ->join('transaction_categories as c', 'c.id', '=', 'f.category_id')
+            ->leftJoin('expense_categories as e', 'e.id', '=', 'f.expense_category_id')
+            ->leftJoin('orders as o', 'o.id', '=', 'f.order_id')
+            ->leftJoin('users as u', 'u.id', '=', 'f.created_by')
+            ->when(in_array($status, ['pending', 'approved', 'rejected'], true), fn ($q) => $q->where('f.status', $status))
+            ->orderByRaw('f.transaction_date IS NULL')->orderByDesc('f.transaction_date')->orderByDesc('f.id')
+            ->select('f.*', 'c.name as category_name', 'e.name as expense_name', 'o.order_no', 'u.name as creator_name')
+            ->paginate(25)->withQueryString();
+
+        return view('finance.index', [
+            'summary'  => $this->ledger->summary(),
+            'rows'     => $rows,
+            'reversed' => DB::table('financial_transactions')->whereNotNull('reverses_id')->pluck('reverses_id')->flip(),
+            'pending'  => FinancialTransaction::where('status', 'pending')->count(),
+            'status'   => $status,
+            'isAdmin'  => $request->user()->hasRole('admin'),
+        ]);
+    }
+
+    /** Pengajuan milik karyawan sendiri. */
+    public function mine(Request $request): View
+    {
+        $rows = DB::table('financial_transactions as f')
+            ->leftJoin('expense_categories as e', 'e.id', '=', 'f.expense_category_id')
+            ->where('f.created_by', $request->user()->id)
+            ->orderByDesc('f.id')->select('f.*', 'e.name as expense_name')->paginate(20);
+
+        return view('finance.mine', ['rows' => $rows]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('finance.form', [
+            'kinds'      => $request->user()->hasRole('admin') ? self::KINDS : ['expense' => self::KINDS['expense']],
+            'categories' => DB::table('expense_categories')->orderBy('name')->get(),
+            'methods'    => PaymentService::METHODS,
+            'isKaryawan' => $request->user()->hasRole('karyawan'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'category'            => ['required', Rule::in(array_keys(self::KINDS))],
+            'transaction_date'    => ['required', 'date', 'before_or_equal:today'],
+            'amount'              => ['required', 'integer', 'min:1', 'max:100000000'],
+            'expense_category_id' => ['required_if:category,expense', 'nullable', 'integer', 'exists:expense_categories,id'],
+            'method'              => ['nullable', Rule::in(array_keys(PaymentService::METHODS))],
+            'counterparty'        => ['nullable', 'string', 'max:255'],
+            'description'         => ['required', 'string', 'max:500'],
+            'proof'               => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            '_once'               => ['required', 'string', 'max:64'],
+        ], [
+            'transaction_date.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
+            'expense_category_id.required_if'  => 'Pilih kategori pengeluaran.',
+            'proof.max'                        => 'Ukuran bukti maksimal 5 MB.',
+            'proof.mimes'                      => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
+        ]);
+
+        $stored = $request->file('proof')?->store('proofs/expenses', 'local'); // disk privat
+        try {
+            // LedgerService yang memutuskan boleh/tidaknya per peran, dan idempotency_key mencegah catatan ganda.
+            $txn = $this->ledger->record([
+                'category' => $data['category'], 'transaction_date' => $data['transaction_date'], 'amount' => $data['amount'],
+                'expense_category_id' => $data['category'] === 'expense' ? $data['expense_category_id'] : null,
+                'method' => $data['method'] ?? null, 'counterparty' => $data['counterparty'] ?? null, 'description' => $data['description'],
+                'proof_path' => $stored, 'idempotency_key' => $data['_once'],
+            ], $user);
+        } catch (\Throwable $e) {
+            if ($stored) {
+                Storage::disk('local')->delete($stored);
+            }
+            throw $e;
+        }
+        if ($stored && $txn->proof_path !== $stored) {
+            Storage::disk('local')->delete($stored); // kirim ulang: baris lama yang dipakai
+        }
+
+        if ($user->hasRole('karyawan')) {
+            return redirect()->route('finance.mine')->with('status', "Pengajuan {$txn->txn_no} terkirim, menunggu persetujuan admin.");
+        }
+
+        return redirect()->route('finance.index')->with('status', "Transaksi {$txn->txn_no} dicatat.");
+    }
+
+    public function approve(Request $request, int $transaction): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
+        $t = $this->ledger->approve(FinancialTransaction::findOrFail($transaction), $request->user());
+
+        return back()->with('status', "{$t->txn_no} disetujui dan masuk ke kas.");
+    }
+
+    public function reject(Request $request, int $transaction): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
+        $t = $this->ledger->reject(FinancialTransaction::findOrFail($transaction), $request->user());
+
+        return back()->with('status', "{$t->txn_no} ditolak.");
+    }
+
+    public function reverse(Request $request, int $transaction): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
+        $t = FinancialTransaction::findOrFail($transaction);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']], ['reason.required' => 'Alasan pembalikan wajib diisi.']);
+
+        if ($t->payment_id) {
+            // Pembayaran pesanan: balik lewat PaymentService agar status pembayaran ikut berubah.
+            $this->payments->reverse(Payment::findOrFail($t->payment_id), $request->user(), $data['reason']);
+        } else {
+            $this->ledger->reverse($t, $request->user(), $data['reason']);
+        }
+
+        return back()->with('status', "{$t->txn_no} dibalik. Baris asli tetap tersimpan sebagai riwayat.");
+    }
+
+    public function proof(Request $request, int $transaction): StreamedResponse
+    {
+        $t = FinancialTransaction::findOrFail($transaction);
+        $user = $request->user();
+        abort_unless($user->hasRole('admin', 'bendahara') || (int) $t->created_by === (int) $user->id, 403);
+        abort_unless($t->proof_path && Storage::disk('local')->exists($t->proof_path), 404);
+
+        return Storage::disk('local')->response($t->proof_path, null, ['X-Content-Type-Options' => 'nosniff']);
+    }
+}

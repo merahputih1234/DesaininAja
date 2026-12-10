@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderRequest;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use App\Support\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class OrderController extends Controller
 {
     private const PHONE_REGEX = '/^(\+62|62|0)8[0-9]{7,12}$/';
 
-    public function __construct(private OrderService $orders) {}
+    public function __construct(private OrderService $orders, private PaymentService $payments) {}
 
     private function adminOnly(Request $request): void
     {
@@ -93,13 +94,24 @@ class OrderController extends Controller
         $user = $request->user();
         $order = $this->findVisible($request, $order);
         $isAdmin = $user->hasRole('admin');
+        $canSeePrice = $user->hasRole('admin', 'bendahara');
+        $paid = $canSeePrice ? $this->payments->paidAmount($order->id) : 0;
 
         return view('orders.show', [
+            'payments'     => $canSeePrice ? DB::table('payments as p')->leftJoin('users as u', 'u.id', '=', 'p.verified_by')
+                ->where('p.order_id', $order->id)->orderBy('p.id')->get(['p.*', 'u.name as verifier_name']) : collect(),
+            'paid'         => $paid,
+            'remaining'    => max(0, (int) $order->total_price - $paid),
+            'files'        => DB::table('order_files as f')->leftJoin('users as u', 'u.id', '=', 'f.uploaded_by')
+                ->where('f.order_id', $order->id)->orderByDesc('f.id')->get(['f.*', 'u.name as uploader_name']),
+            'revisions'    => DB::table('order_revisions')->where('order_id', $order->id)->orderBy('number')->get(),
+            'fileTypes'    => $this->uploadTypes($user, $order),
+            'methods'      => PaymentService::METHODS,
             'order'        => $order->load('customer'),
             'items'        => $this->orders->itemsOf($order->id),
             'designerName' => $this->orders->designers(false)->pluck('user_name', 'id')[$order->designer_id] ?? null,
             'next'         => $this->orders->allowedNext($order, $user),
-            'canSeePrice'  => $user->hasRole('admin', 'bendahara'),
+            'canSeePrice'  => $canSeePrice,
             'isAdmin'      => $isAdmin,
             'canEdit'      => $isAdmin && ! $this->orders->isTerminal($order->status),
             'history'      => $isAdmin ? DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')
@@ -133,10 +145,26 @@ class OrderController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(OrderService::STATUSES))],
             'reason' => ['nullable', 'string', 'max:255'],
+            'notes'  => ['nullable', 'string', 'max:1000'],
         ]);
-        $order = $this->orders->transition($order, $data['status'], $request->user(), $data['reason'] ?? null);
+        $order = $this->orders->transition($order, $data['status'], $request->user(), $data['reason'] ?? null, $data['notes'] ?? null);
 
         return redirect()->route('orders.show', $order->id)->with('status', 'Status menjadi: ' . OrderService::STATUSES[$order->status] . '.');
+    }
+
+    /** Jenis berkas yang boleh diunggah pengguna ini pada pesanan ini. */
+    private function uploadTypes(\App\Models\User $user, Order $order): array
+    {
+        if ($this->orders->isTerminal($order->status)) {
+            return [];
+        }
+        if ($user->hasRole('admin')) {
+            return OrderFileController::TYPES;
+        }
+
+        return $user->hasRole('karyawan') && (int) $order->designer_id === (int) $user->employee?->id
+            ? ['design' => OrderFileController::TYPES['design']]
+            : [];
     }
 
     private function form(?Order $order, ?OrderRequest $from): View

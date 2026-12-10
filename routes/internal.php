@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\FinanceController;
+use App\Http\Controllers\Web\OrderFileController;
+use App\Http\Controllers\Web\PaymentController;
 use App\Http\Controllers\Web\OrderController;
 use Illuminate\Support\Facades\Route;
 
-// Pesanan dan pelanggan (Tahap 5A). Hak akses per peran diperiksa di controller dan Order::visibleTo.
+// Pesanan, pelanggan (5A), pembayaran, berkas, dan keuangan (5B). Hak akses per peran diperiksa di controller dan Order::visibleTo.
 Route::middleware('auth')->group(function () {
     Route::get('/pesanan', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/pesanan/baru', [OrderController::class, 'create'])->name('orders.create');
@@ -19,4 +22,22 @@ Route::middleware('auth')->group(function () {
     Route::post('/pelanggan', [CustomerController::class, 'store'])->name('customers.store');
     Route::get('/pelanggan/{customer}/ubah', [CustomerController::class, 'edit'])->whereNumber('customer')->name('customers.edit');
     Route::put('/pelanggan/{customer}', [CustomerController::class, 'update'])->whereNumber('customer')->name('customers.update');
+
+    // Pembayaran pesanan dan berkas pesanan
+    Route::post('/pesanan/{order}/pembayaran', [PaymentController::class, 'store'])->whereNumber('order')->name('payments.store');
+    Route::post('/pembayaran/{payment}/balik', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('payments.reverse');
+    Route::get('/bukti/pembayaran/{payment}', [PaymentController::class, 'proof'])->whereNumber('payment')->name('payments.proof');
+    Route::post('/pesanan/{order}/berkas', [OrderFileController::class, 'store'])->whereNumber('order')->name('files.store');
+    Route::get('/pesanan/{order}/berkas/{file}', [OrderFileController::class, 'download'])->whereNumber(['order', 'file'])->name('files.download');
+    Route::delete('/pesanan/{order}/berkas/{file}', [OrderFileController::class, 'destroy'])->whereNumber(['order', 'file'])->name('files.destroy');
+
+    // Keuangan: buku kas (admin, bendahara), pencatatan dan pengajuan pengeluaran (semua peran, karyawan = pending)
+    Route::get('/keuangan', [FinanceController::class, 'index'])->name('finance.index');
+    Route::get('/keuangan/catat', [FinanceController::class, 'create'])->name('finance.create');
+    Route::post('/keuangan/catat', [FinanceController::class, 'store'])->name('finance.store');
+    Route::get('/pengajuan', [FinanceController::class, 'mine'])->name('finance.mine');
+    Route::post('/keuangan/{transaction}/setujui', [FinanceController::class, 'approve'])->whereNumber('transaction')->name('finance.approve');
+    Route::post('/keuangan/{transaction}/tolak', [FinanceController::class, 'reject'])->whereNumber('transaction')->name('finance.reject');
+    Route::post('/keuangan/{transaction}/balik', [FinanceController::class, 'reverse'])->whereNumber('transaction')->name('finance.reverse');
+    Route::get('/bukti/transaksi/{transaction}', [FinanceController::class, 'proof'])->whereNumber('transaction')->name('finance.proof');
 });

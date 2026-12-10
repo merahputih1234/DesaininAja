@@ -7,13 +7,14 @@
             ['Permintaan website', route('admin.requests.index'), 'admin/permintaan*'],
             ['Pesanan', route('orders.index'), 'pesanan*'],
             ['Pelanggan', route('customers.index'), 'pelanggan*'],
+            ['Keuangan', route('finance.index'), 'keuangan*'],
             ['Layanan dan harga', route('admin.services.index'), 'admin/layanan*'],
             ['Portofolio', route('admin.portfolio.index'), 'admin/portofolio*'],
             ['Testimoni', route('admin.testimonials.index'), 'admin/testimoni*'],
             ['Kontak dan teks halaman', route('admin.content.edit'), 'admin/konten*'],
         ],
-        'bendahara' => [['Dashboard', url('/bendahara'), 'bendahara'], ['Pesanan', route('orders.index'), 'pesanan*'], ['Pelanggan', route('customers.index'), 'pelanggan*']],
-        'karyawan' => [['Dashboard', url('/karyawan'), 'karyawan'], ['Pesanan saya', route('orders.index'), 'pesanan*']],
+        'bendahara' => [['Dashboard', url('/bendahara'), 'bendahara'], ['Pesanan', route('orders.index'), 'pesanan*'], ['Pelanggan', route('customers.index'), 'pelanggan*'], ['Keuangan', route('finance.index'), 'keuangan*']],
+        'karyawan' => [['Dashboard', url('/karyawan'), 'karyawan'], ['Pesanan saya', route('orders.index'), 'pesanan*'], ['Ajukan pengeluaran', route('finance.mine'), 'pengajuan*']],
         default => [],
     };
     $newRequests = $role === 'admin' ? \App\Models\OrderRequest::where('status', 'baru')->count() : 0;

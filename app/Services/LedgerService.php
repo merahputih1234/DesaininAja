@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\FinancialTransaction;
+use App\Models\Order;
+use App\Models\Payment;
 use App\Models\TransactionCategory;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -12,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Satu-satunya pintu penulisan ke buku kas. Semua angka dihitung dari database.
- * Pemasukan pesanan (DP/pelunasan) dicatat lewat pembayaran pesanan di Tahap 5,
+ * Pemasukan pesanan (DP/pelunasan) dicatat lewat PaymentService -> recordOrderPayment(),
  * bukan lewat jalur manual ini, supaya satu pesanan tidak tercatat ganda.
  */
 class LedgerService
@@ -55,7 +57,7 @@ class LedgerService
 
         try {
             return DB::transaction(function () use ($in, $by, $category, $amount, $key, $pending) {
-                $t = FinancialTransaction::create([
+                $t = FinancialTransaction::forceCreate([
                     'txn_no' => $this->nextTxnNo(),
                     'transaction_date' => $in['transaction_date'],
                     'date_verified' => true,
@@ -66,6 +68,7 @@ class LedgerService
                     'counterparty' => $in['counterparty'] ?? null,
                     'description' => $in['description'] ?? null,
                     'expense_category_id' => $in['expense_category_id'] ?? null,
+                    'proof_path' => $in['proof_path'] ?? null,
                     'status' => $pending ? 'pending' : 'approved',
                     'source' => $in['source'] ?? 'manual',
                     'idempotency_key' => $key,
@@ -85,6 +88,50 @@ class LedgerService
             }
             throw $e;
         }
+    }
+
+    /**
+     * Penerimaan DP/pelunasan: tepat satu baris kas per pembayaran (payment_id unik).
+     * Wajib dipanggil di dalam DB::transaction (nomor transaksi memakai kunci baris).
+     */
+    public function recordOrderPayment(Payment $payment, Order $order, User $by): FinancialTransaction
+    {
+        if (! $by->hasRole('admin', 'bendahara')) {
+            throw new AuthorizationException('Peran Anda tidak boleh mencatat pembayaran pesanan.');
+        }
+
+        $code = $payment->type === 'dp' ? 'income_dp' : 'income_payment';
+        $category = TransactionCategory::where('code', $code)->first();
+        if (! $category) {
+            throw new \RuntimeException("Kategori transaksi '{$code}' belum ada di tabel transaction_categories.");
+        }
+
+        $label = $payment->type === 'dp' ? 'DP' : 'Pelunasan';
+
+        $t = FinancialTransaction::forceCreate([
+            'txn_no' => $this->nextTxnNo(),
+            'transaction_date' => $payment->received_at->toDateString(),
+            'date_verified' => true,
+            'category_id' => $category->id,
+            'direction' => $category->default_direction,
+            'amount' => $payment->amount,
+            'method' => $payment->method,
+            'counterparty' => $order->customer?->name,
+            'description' => "{$label} pesanan {$order->order_no}",
+            'order_id' => $order->id,
+            'payment_id' => $payment->id,
+            'proof_path' => $payment->proof_path,
+            'status' => 'approved',
+            'source' => 'order',
+            'created_by' => $by->id,
+            'approved_by' => $by->id,
+            'approved_at' => now(),
+        ]);
+
+        AuditLogger::log('transaction.create', $t, null,
+            $t->only(['txn_no', 'direction', 'amount', 'status']) + ['payment_id' => $payment->id], $by->id);
+
+        return $t;
     }
 
     public function approve(FinancialTransaction $t, User $by): FinancialTransaction
