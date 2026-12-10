@@ -1,26 +1,25 @@
-# API DOCUMENTATION (Tahap 3): /api/v1
+# API DesaininAja v1 (untuk aplikasi Android)
 
-Auth: `Authorization: Bearer <token>` (Laravel Sanctum). Semua respons JSON.
-Error: 401 belum login/token tidak valid | 403 tidak berhak | 422 validasi | 429 terlalu banyak percobaan.
-Uang selalu bilangan bulat Rupiah. Header opsional di POST transaksi: `Idempotency-Key` (anti dobel).
+Basis: `/api/v1`. Semua endpoint kecuali `auth/login` memakai header `Authorization: Bearer <token>` dan `Accept: application/json`.
+Galat: 401 (token tidak ada/cabut), 403 (peran tidak boleh), 404 (tidak ada atau milik orang lain), 422 (validasi: `{"message":..., "errors":{field:[...]}}`).
+Uang selalu bilangan bulat Rupiah. Tanggal `YYYY-MM-DD`. Kirim `Idempotency-Key` (UUID baru per aksi pengguna, dipakai ulang saat retry) pada POST yang membuat uang.
 
-| Method | Path | Peran | Keterangan |
+## Dari Tahap 3 (terdokumentasi lengkap setelah isi controller dikirim)
+POST auth/login, POST auth/logout, GET me, POST me/password, GET orders, GET orders/{id},
+GET finance/summary, GET finance/transactions, POST finance/transactions, GET finance/my-submissions,
+POST finance/transactions/{id}/approve|reject|reverse
+
+## Tahap 6A
+| Metode | Path | Peran | Keterangan |
 |---|---|---|---|
-| POST | /auth/login | publik (5/menit) | body: email, password, device_name -> token (berlaku 30 hari) |
-| POST | /auth/logout | login | cabut token saat ini |
-| GET | /me | login | profil + peran |
-| POST | /me/password | login (5/menit) | current_password, password, password_confirmation (min 10, huruf+angka); token perangkat lain dicabut |
-| GET | /orders | login | admin/bendahara: semua; karyawan: hanya yang ditugaskan kepadanya (tanpa total_price) |
-| GET | /orders/{id} | login | 403 bila bukan miliknya (karyawan) |
-| GET | /finance/summary?from=&to= | admin, bendahara | revenue, expense, profit, cash (dihitung database) |
-| GET | /finance/transactions | admin, bendahara | filter: from, to, category, status; paginasi |
-| POST | /finance/transactions | semua peran | category: expense / capital_in / owner_withdrawal. Karyawan hanya expense (status pending). Bendahara hanya expense. Admin semua. |
-| GET | /finance/my-submissions | login | pengajuan milik sendiri |
-| POST | /finance/transactions/{id}/approve | admin | pending -> approved |
-| POST | /finance/transactions/{id}/reject | admin | pending -> rejected |
-| POST | /finance/transactions/{id}/reverse | admin | body: reason, date? -> membuat transaksi pembalik |
-
-Contoh login:
-POST /api/v1/auth/login {"email":"...","password":"...","device_name":"Android Fadila"}
-
-Catatan: pemasukan pesanan (DP/pelunasan) dicatat lewat modul pembayaran pesanan (Tahap 5), bukan endpoint di atas.
+| GET | dashboard | semua | role, orders{open, by_status, next_deadline, next_order_id}, finance (admin/bendahara, selain itu null), web_requests_new (admin), my_submissions_pending (karyawan) |
+| GET | lookups | semua | status pesanan, jenis/metode pembayaran, jenis transaksi yang boleh, kategori pengeluaran, max_revisions |
+| GET | orders/{id}/workflow | pemilik pesanan, admin, bendahara | order{status, allowed_next[]}, revisions[], files[], upload_types[], payments (null untuk karyawan) |
+| POST | orders/{id}/status | sesuai alur | status, reason (wajib bila dibatalkan), notes (catatan revisi) |
+| POST | orders/{id}/files | admin, desainer pemilik | multipart: type (brief/design/final; desainer hanya design), file (JPG/PNG/WEBP/PDF/ZIP, maks 20 MB) |
+| GET | orders/{id}/files/{fileId} | yang boleh melihat pesanan | unduh berkas |
+| POST | orders/{id}/payments | admin, bendahara | type (dp/pelunasan), amount, received_at, method, proof (opsional, maks 5 MB). 201 baru, 200 + duplicate=true bila Idempotency-Key sama |
+| POST | payments/{id}/reverse | admin | reason |
+| GET | payments/{id}/proof | admin, bendahara | bukti |
+| POST | finance/expenses | semua | multipart: category (expense/capital_in/owner_withdrawal; hanya admin untuk dua terakhir), transaction_date, amount, expense_category_id, method, counterparty, description, proof. Karyawan = status pending |
+| GET | finance/transactions/{id}/proof | admin, bendahara, pembuat | bukti |

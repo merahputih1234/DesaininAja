@@ -14,3 +14,6 @@
 | 3 | Sanctum, API v1, Policies, ledger service, tes | Belum |
 | 4A | Website publik, form pemesanan, layout internal | Selesai (37 tes lulus) |
 | 4B | CMS layanan/harga, portofolio, testimoni, kontak | Selesai (46 tes lulus) |
+| 5A | Pelanggan dan pesanan, alur status | Selesai |
+| 5B | Pembayaran, buku kas, pengeluaran, berkas, revisi | Selesai (76 tes lulus) |
+| 6 | Aplikasi Android | Belum |
