@@ -2,14 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\Order;
 use App\Models\OrderRequest;
-use App\Models\PortfolioItem;
 use App\Models\Service;
-use App\Models\Testimonial;
+use App\Models\User;
+use App\Services\QrisService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Concerns\BuildsOrders;
 use Tests\TestCase;
@@ -41,6 +46,9 @@ class MobileAdminApiTest extends TestCase
             ['get', '/api/v1/admin/portfolio'],
             ['get', '/api/v1/admin/testimonials'],
             ['get', '/api/v1/admin/content'],
+            ['get', '/api/v1/admin/accounts'],
+            ['get', '/api/v1/admin/qris'],
+            ['get', '/api/v1/admin/orders/lookups'],
         ];
 
         foreach ($endpoints as [$method, $uri]) {
@@ -57,6 +65,8 @@ class MobileAdminApiTest extends TestCase
         $this->api('fadila@desaininaja.com')->getJson('/api/v1/admin/portfolio')->assertForbidden();
         $this->api('fadila@desaininaja.com')->getJson('/api/v1/admin/testimonials')->assertForbidden();
         $this->api('fadila@desaininaja.com')->getJson('/api/v1/admin/content')->assertForbidden();
+        $this->api('fadila@desaininaja.com')->getJson('/api/v1/admin/accounts')->assertForbidden();
+        $this->api('fadila@desaininaja.com')->getJson('/api/v1/admin/qris')->assertForbidden();
 
         // Bendahara boleh baca pelanggan, tapi tidak boleh ubah pelanggan atau akses admin CMS
         $this->api('ifan@desaininaja.com')->getJson('/api/v1/customers')->assertOk();
@@ -66,6 +76,217 @@ class MobileAdminApiTest extends TestCase
         ])->assertForbidden();
         $this->api('ifan@desaininaja.com')->getJson('/api/v1/admin/requests')->assertForbidden();
         $this->api('ifan@desaininaja.com')->getJson('/api/v1/admin/services')->assertForbidden();
+        $this->api('ifan@desaininaja.com')->getJson('/api/v1/admin/accounts')->assertForbidden();
+        $this->api('ifan@desaininaja.com')->putJson('/api/v1/admin/qris', [])->assertForbidden();
+        $this->api('fadila@desaininaja.com')->postJson('/api/v1/admin/orders', [])->assertForbidden();
+    }
+
+    public function test_admin_can_create_update_delete_and_clear_order_history_via_api(): void
+    {
+        $serviceId = Service::where('name', 'Poster / Feeds Promosi UMKM')->value('id');
+        $designerId = $this->user('fadila@desaininaja.com')->employee->id;
+        $this->api('fakhriza@desaininaja.com')
+            ->getJson('/api/v1/admin/orders/lookups')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $serviceId]);
+
+        $body = [
+            '_once' => (string) Str::uuid(),
+            'customer_id' => null,
+            'new_name' => 'Pelanggan API',
+            'new_phone' => '081234567801',
+            'new_segment' => 'umkm',
+            'designer_id' => $designerId,
+            'status' => 'menunggu_konfirmasi',
+            'deadline' => now()->addDays(3)->toDateString(),
+            'brief' => 'Poster dibuat dari aplikasi native.',
+            'items' => [[
+                'service_id' => $serviceId,
+                'qty' => 2,
+                'unit_price' => 40000,
+                'description' => 'Feeds',
+            ]],
+        ];
+
+        $created = $this->api('fakhriza@desaininaja.com')
+            ->postJson('/api/v1/admin/orders', $body)
+            ->assertCreated()
+            ->assertJsonPath('total_price', 80000)
+            ->assertJsonPath('customer', 'Pelanggan API')
+            ->json();
+
+        $this->api('fakhriza@desaininaja.com')
+            ->getJson("/api/v1/admin/orders/{$created['id']}/edit-data")
+            ->assertOk()
+            ->assertJsonPath('order.customer_name', 'Pelanggan API')
+            ->assertJsonPath('items.0.service_id', $serviceId)
+            ->assertJsonPath('items_editable', true);
+
+        $this->api('fakhriza@desaininaja.com')
+            ->postJson('/api/v1/admin/orders', $body)
+            ->assertStatus(409);
+
+        $this->api('fakhriza@desaininaja.com')
+            ->putJson("/api/v1/admin/orders/{$created['id']}", [
+                'brief' => 'Brief diperbarui dari Android.',
+                'items' => $body['items'],
+                'is_express' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('brief', 'Brief diperbarui dari Android.');
+
+        $this->api('fakhriza@desaininaja.com')
+            ->deleteJson("/api/v1/admin/orders/{$created['id']}")
+            ->assertOk();
+        $this->assertSoftDeleted('orders', ['id' => $created['id']]);
+
+        $body['_once'] = (string) Str::uuid();
+        $body['status'] = 'calon_pesanan';
+        $body['new_phone'] = '081234567802';
+        $historical = $this->api('fakhriza@desaininaja.com')
+            ->postJson('/api/v1/admin/orders', $body)
+            ->assertCreated()
+            ->json();
+        $this->api('fakhriza@desaininaja.com')
+            ->postJson("/api/v1/orders/{$historical['id']}/status", [
+                'status' => 'dibatalkan',
+                'reason' => 'Dibatalkan untuk uji riwayat.',
+            ])
+            ->assertOk();
+
+        $historyCount = Order::query()
+            ->where(fn ($query) => $query->whereIn('status', ['selesai', 'dibatalkan'])->orWhere('is_historical', true))
+            ->count();
+        $this->api('fakhriza@desaininaja.com')
+            ->postJson('/api/v1/admin/orders/clear-history')
+            ->assertOk()
+            ->assertJsonPath('deleted', $historyCount);
+        $this->assertSoftDeleted('orders', ['id' => $historical['id']]);
+    }
+
+    public function test_only_admin_can_delete_order_files_from_mobile_api(): void
+    {
+        Storage::fake('local');
+        $order = $this->createOrder();
+        $upload = $this->api('fakhriza@desaininaja.com')
+            ->post('/api/v1/orders/'.$order->id.'/files', [
+                'type' => 'brief',
+                'file' => UploadedFile::fake()->image('brief.png'),
+            ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->json();
+        $file = DB::table('order_files')->where('id', $upload['file']['id'])->first();
+        Storage::disk('local')->assertExists($file->path);
+
+        $this->api('ifan@desaininaja.com')
+            ->deleteJson("/api/v1/orders/{$order->id}/files/{$file->id}")
+            ->assertForbidden();
+        $this->api('fakhriza@desaininaja.com')
+            ->deleteJson("/api/v1/orders/{$order->id}/files/{$file->id}")
+            ->assertOk();
+
+        Storage::disk('local')->assertMissing($file->path);
+        $this->assertDatabaseMissing('order_files', ['id' => $file->id]);
+    }
+
+    public function test_admin_can_manage_staff_accounts_without_promoting_to_admin(): void
+    {
+        $created = $this->api('fakhriza@desaininaja.com')
+            ->postJson('/api/v1/admin/accounts', [
+                'name' => 'Nadia Putri',
+                'email' => ' NADIA@DESAININAJA.COM ',
+                'role' => 'karyawan',
+                'position' => 'Ilustrator',
+                'phone' => '081234567899',
+                'is_active' => true,
+                'password' => 'NadiaRahasia2026',
+                'password_confirmation' => 'NadiaRahasia2026',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('email', 'nadia@desaininaja.com')
+            ->assertJsonPath('phone', '6281234567899')
+            ->json();
+
+        $user = User::with('employee')->findOrFail($created['id']);
+        $this->assertTrue(Hash::check('NadiaRahasia2026', $user->password));
+        $this->assertSame('Ilustrator', $user->employee?->position);
+        $user->createToken('android');
+
+        $this->api('fakhriza@desaininaja.com')
+            ->putJson("/api/v1/admin/accounts/{$user->id}", [
+                'name' => 'Nadia Putri Baru',
+                'email' => 'nadia@desaininaja.com',
+                'role' => 'bendahara',
+                'position' => 'Desainer',
+                'phone' => '',
+                'is_active' => false,
+                'password' => 'PasswordBaru2026',
+                'password_confirmation' => 'PasswordBaru2026',
+            ])
+            ->assertOk()
+            ->assertJsonPath('role', 'bendahara')
+            ->assertJsonPath('is_active', false);
+
+        $this->assertFalse($user->fresh()->is_active);
+        $this->assertTrue(Hash::check('PasswordBaru2026', $user->fresh()->password));
+        $this->assertCount(0, $user->tokens()->get());
+
+        $this->api('fakhriza@desaininaja.com')
+            ->putJson("/api/v1/admin/accounts/{$user->id}", [
+                'name' => 'Nadia Putri',
+                'email' => 'nadia@desaininaja.com',
+                'role' => 'admin',
+                'position' => 'Owner',
+                'is_active' => true,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['role']);
+    }
+
+    public function test_admin_can_update_qris_settings_and_preview_dynamic_payload(): void
+    {
+        Cache::flush();
+        $this->api('fakhriza@desaininaja.com')
+            ->getJson('/api/v1/admin/qris')
+            ->assertOk()
+            ->assertJsonPath('qris_enabled', true)
+            ->assertJsonPath('merchant_name', 'GENTO PROJECT, Otomotif');
+
+        $this->api('fakhriza@desaininaja.com')
+            ->putJson('/api/v1/admin/qris', [
+                'qris_enabled' => true,
+                'qris_static_string' => QrisService::DEFAULT_STATIC_QRIS,
+                'qris_fee_type' => 'fixed',
+                'qris_fee_value' => 1000,
+                'qris_dp_percent' => 40,
+                'qris_instructions' => 'Scan QRIS lalu upload bukti.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('qris_fee_type', 'fixed')
+            ->assertJsonPath('qris_fee_value', 1000);
+
+        $this->api('fakhriza@desaininaja.com')
+            ->postJson('/api/v1/admin/qris/preview', [
+                'static_string' => QrisService::DEFAULT_STATIC_QRIS,
+                'amount' => 50000,
+                'fee_type' => 'fixed',
+                'fee_value' => 1000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('totals.total_amount', 51000)
+            ->assertJsonPath('valid', true);
+
+        $this->api('fakhriza@desaininaja.com')
+            ->putJson('/api/v1/admin/qris', [
+                'qris_enabled' => true,
+                'qris_static_string' => 'invalid',
+                'qris_fee_type' => 'none',
+                'qris_fee_value' => 0,
+                'qris_dp_percent' => 50,
+                'qris_instructions' => '',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['qris_static_string']);
     }
 
     public function test_orders_index_supports_status_and_search_query(): void
@@ -74,13 +295,13 @@ class MobileAdminApiTest extends TestCase
         app('auth')->forgetGuards();
 
         $this->api('fakhriza@desaininaja.com')
-            ->getJson('/api/v1/orders?status=menunggu_pengerjaan&q=' . urlencode($order->order_no))
+            ->getJson('/api/v1/orders?status=menunggu_pengerjaan&q='.urlencode($order->order_no))
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.order_no', $order->order_no);
 
         $this->api('fakhriza@desaininaja.com')
-            ->getJson('/api/v1/orders?status=selesai&q=' . urlencode($order->order_no))
+            ->getJson('/api/v1/orders?status=selesai&q='.urlencode($order->order_no))
             ->assertOk()
             ->assertJsonCount(0, 'data');
     }

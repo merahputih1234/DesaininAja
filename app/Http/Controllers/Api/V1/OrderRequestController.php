@@ -35,7 +35,7 @@ class OrderRequestController extends Controller
         abort_if($orderRequest->status === 'dijadikan_pesanan', 422, 'Permintaan ini sudah menjadi pesanan.');
 
         $data = $request->validate([
-            'status'     => ['required', Rule::in(['baru', 'dihubungi', 'ditolak'])],
+            'status' => ['required', Rule::in(['baru', 'dihubungi', 'ditolak'])],
             'admin_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -64,23 +64,24 @@ class OrderRequestController extends Controller
     public static function present(OrderRequest $r): array
     {
         return [
-            'id'             => $r->id,
-            'request_no'     => $r->request_no,
-            'name'           => $r->name,
-            'customer_type'  => $r->customer_type,
-            'whatsapp'       => $r->whatsapp,
-            'email'          => $r->email,
-            'service_name'   => $r->service_name,
-            'is_express'     => (bool) $r->is_express,
-            'deadline'       => $r->deadline?->toDateString(),
-            'brief'          => $r->brief,
+            'id' => $r->id,
+            'request_no' => $r->request_no,
+            'name' => $r->name,
+            'customer_type' => $r->customer_type,
+            'whatsapp' => $r->whatsapp,
+            'email' => $r->email,
+            'service_id' => $r->service_id,
+            'service_name' => $r->service_name,
+            'is_express' => (bool) $r->is_express,
+            'deadline' => $r->deadline?->toDateString(),
+            'brief' => $r->brief,
             'reference_link' => $r->reference_link,
-            'status'         => $r->status,
-            'admin_note'     => $r->admin_note,
-            'order_id'       => $r->order_id,
-            'created_at'     => $r->created_at?->toDateTimeString(),
-            'handler_name'   => $r->handler?->name,
-            'handled_at'     => $r->handled_at?->toDateTimeString(),
+            'status' => $r->status,
+            'admin_note' => $r->admin_note,
+            'order_id' => $r->order_id,
+            'created_at' => $r->created_at?->toDateTimeString(),
+            'handler_name' => $r->handler?->name,
+            'handled_at' => $r->handled_at?->toDateTimeString(),
         ];
     }
 }

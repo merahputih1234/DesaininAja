@@ -66,15 +66,26 @@ class OrderFlowController extends Controller
         }
 
         return response()->json([
-            'order'        => $this->header($o, $user),
-            'revisions'    => DB::table('order_revisions')->where('order_id', $o->id)->orderBy('number')
+            'order' => $this->header($o, $user),
+            'revisions' => DB::table('order_revisions')->where('order_id', $o->id)->orderBy('number')
                 ->get(['number', 'notes', 'requested_at', 'resolved_at']),
-            'files'        => DB::table('order_files as f')->leftJoin('users as u', 'u.id', '=', 'f.uploaded_by')
+            'files' => DB::table('order_files as f')->leftJoin('users as u', 'u.id', '=', 'f.uploaded_by')
                 ->where('f.order_id', $o->id)->orderByDesc('f.id')
-                ->get(['f.id', 'f.type', 'f.original_name as name', 'f.mime', 'f.size', 'f.created_at', 'u.name as uploaded_by']),
+                ->get(['f.id', 'f.type', 'f.original_name as name', 'f.mime', 'f.size', 'f.created_at', 'f.uploaded_by as uploaded_by_id', 'u.name as uploaded_by'])
+                ->map(fn ($file) => [
+                    'id' => $file->id,
+                    'type' => $file->type,
+                    'name' => $file->name,
+                    'mime' => $file->mime,
+                    'size' => (int) $file->size,
+                    'created_at' => $file->created_at,
+                    'uploaded_by' => $file->uploaded_by,
+                    'can_delete' => ! $this->orders->isTerminal($o->status)
+                        && ($user->hasRole('admin') || (int) $file->uploaded_by_id === (int) $user->id),
+                ]),
             'upload_types' => $this->uploadTypes($user, $o),
             // Informasi pembayaran TIDAK PERNAH dikirim ke karyawan.
-            'payments'     => $finance ? [
+            'payments' => $finance ? [
                 'total' => (int) $o->total_price,
                 'paid' => $paid,
                 'remaining' => max(0, (int) $o->total_price - $paid),
@@ -112,7 +123,7 @@ class OrderFlowController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(OrderService::STATUSES))],
             'reason' => ['nullable', 'string', 'max:255'],
-            'notes'  => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $o = $this->orders->transition($o, $data['status'], $request->user(), $data['reason'] ?? null, $data['notes'] ?? null);
@@ -152,5 +163,25 @@ class OrderFlowController extends Controller
         abort_unless($row && Storage::disk('local')->exists($row->path), 404);
 
         return Storage::disk('local')->download($row->path, $row->original_name, ['X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function destroyFile(Request $request, int $order, int $file): JsonResponse
+    {
+        $user = $request->user();
+        $o = $this->find($request, $order);
+        $row = DB::table('order_files')->where('order_id', $o->id)->where('id', $file)->first();
+        abort_unless($row, 404);
+        abort_unless($user->hasRole('admin') || (int) $row->uploaded_by === (int) $user->id, 403);
+        abort_if($this->orders->isTerminal($o->status), 403, 'Pesanan sudah selesai atau dibatalkan.');
+
+        Storage::disk('local')->delete($row->path);
+        DB::table('order_files')->where('id', $row->id)->delete();
+        AuditLogger::log('order_file.deleted', $o, [
+            'file_id' => $row->id,
+            'type' => $row->type,
+            'name' => $row->original_name,
+        ], null, $user->id);
+
+        return response()->json(['message' => 'Berkas dihapus.']);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminNotificationController;
+use App\Http\Controllers\Api\V1\AdminOrderController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\ExpenseController;
@@ -8,8 +9,10 @@ use App\Http\Controllers\Api\V1\OrderFlowController;
 use App\Http\Controllers\Api\V1\OrderRequestController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PortfolioController;
+use App\Http\Controllers\Api\V1\QrisSettingsController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\SiteContentController;
+use App\Http\Controllers\Api\V1\StaffAccountController;
 use App\Http\Controllers\Api\V1\TestimonialController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +24,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:120,1'])->group(funct
     Route::get('orders/{order}/workflow', [OrderFlowController::class, 'workflow'])->whereNumber('order');
     Route::post('orders/{order}/status', [OrderFlowController::class, 'transition'])->whereNumber('order');
     Route::post('orders/{order}/files', [OrderFlowController::class, 'upload'])->whereNumber('order');
+    Route::delete('orders/{order}/files/{file}', [OrderFlowController::class, 'destroyFile'])->whereNumber(['order', 'file']);
     Route::get('orders/{order}/files/{file}', [OrderFlowController::class, 'download'])->whereNumber(['order', 'file']);
 
     Route::post('orders/{order}/payments', [PaymentController::class, 'store'])->whereNumber('order');
@@ -40,6 +44,21 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:120,1'])->group(funct
 
     // Modul Admin Web (khusus admin)
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('orders/lookups', [AdminOrderController::class, 'lookups']);
+        Route::get('orders/{order}/edit-data', [AdminOrderController::class, 'editData'])->whereNumber('order');
+        Route::post('orders', [AdminOrderController::class, 'store']);
+        Route::put('orders/{order}', [AdminOrderController::class, 'update'])->whereNumber('order');
+        Route::delete('orders/{order}', [AdminOrderController::class, 'destroy'])->whereNumber('order');
+        Route::post('orders/clear-history', [AdminOrderController::class, 'clearHistory']);
+
+        Route::get('accounts', [StaffAccountController::class, 'index']);
+        Route::post('accounts', [StaffAccountController::class, 'store']);
+        Route::put('accounts/{user}', [StaffAccountController::class, 'update'])->whereNumber('user');
+
+        Route::get('qris', [QrisSettingsController::class, 'show']);
+        Route::put('qris', [QrisSettingsController::class, 'update']);
+        Route::post('qris/preview', [QrisSettingsController::class, 'preview'])->middleware('throttle:20,1');
+
         Route::get('requests', [OrderRequestController::class, 'index']);
         Route::get('requests/{orderRequest}', [OrderRequestController::class, 'show'])->whereNumber('orderRequest');
         Route::patch('requests/{orderRequest}', [OrderRequestController::class, 'update'])->whereNumber('orderRequest');
