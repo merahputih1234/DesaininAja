@@ -52,7 +52,7 @@
                             </select>
                         </div>
                         <div><label class="sr-only" for="items_{{ $i }}_qty">Jumlah</label><input id="items_{{ $i }}_qty" name="items[{{ $i }}][qty]" type="number" min="1" max="100" value="{{ $r['qty'] ?? 1 }}" class="field mt-0 tabular-nums" aria-label="Jumlah"></div>
-                        <div><label class="sr-only" for="items_{{ $i }}_price">Harga satuan</label><input id="items_{{ $i }}_price" data-price-input name="items[{{ $i }}][unit_price]" type="number" min="0" step="1000" value="{{ $r['unit_price'] ?? '' }}" placeholder="Harga (Rp)" class="field mt-0 tabular-nums"></div>
+                        <div><label class="sr-only" for="items_{{ $i }}_price">Harga satuan</label><input id="items_{{ $i }}_price" data-price-input name="items[{{ $i }}][unit_price]" type="number" min="0" step="1" value="{{ $r['unit_price'] ?? '' }}" placeholder="Harga (Rp)" class="field mt-0 tabular-nums"></div>
                         <input name="items[{{ $i }}][description]" value="{{ $r['description'] ?? '' }}" placeholder="Keterangan (opsional)" maxlength="255" class="field mt-0 sm:col-span-3" aria-label="Keterangan layanan {{ $i + 1 }}">
                     </div>
                 @endforeach
@@ -64,6 +64,12 @@
                 <input type="checkbox" name="is_express" value="1" class="mt-0.5 size-4 accent-cyan-600" @checked(old('is_express', $order?->is_express ?? $from?->is_express))>
                 <span>Express <span class="block text-navy-500">Biaya express ditambahkan otomatis dari daftar layanan.</span></span>
             </label>
+            <div class="max-w-xs">
+                <label for="dp_amount" class="label">Nominal DP yang ditagihkan (Rp, opsional)</label>
+                <input id="dp_amount" name="dp_amount" type="number" min="0" step="1000" value="{{ old('dp_amount', $order?->dp_amount) }}" placeholder="Otomatis {{ $defaultDpPercent ?? 50 }}% dari total" class="field tabular-nums">
+                <p class="mt-1 text-xs text-navy-500">Jika dikosongkan, nominal DP QRIS otomatis {{ $defaultDpPercent ?? 50 }}% dari total harga pesanan.</p>
+                @error('dp_amount')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
+            </div>
         @else
             <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Layanan dan harga sudah dikunci karena pengerjaan dimulai atau pembayaran sudah tercatat.</p>
         @endif
@@ -90,9 +96,9 @@
         <div>
             <label for="status" class="label">Status awal</label>
             <select id="status" name="status" class="field">
-                @foreach (\App\Services\OrderService::INITIAL_STATUSES as $st)<option value="{{ $st }}" @selected(old('status', $from ? 'menunggu_konfirmasi' : 'calon_pesanan') === $st)>{{ \App\Services\OrderService::STATUSES[$st] }}</option>@endforeach
+                @foreach (\App\Services\OrderService::INITIAL_STATUSES as $st)<option value="{{ $st }}" @selected(old('status', $from ? 'menunggu_dp' : 'calon_pesanan') === $st)>{{ \App\Services\OrderService::STATUSES[$st] }}</option>@endforeach
             </select>
-            <p class="mt-1 text-xs text-navy-500">Pilih "Menunggu DP" bila pelanggan wajib membayar DP dulu (disarankan 50% untuk paket event dan pesanan besar).</p>
+            <p class="mt-1 text-xs text-navy-500">Pilih "Menunggu DP" agar pembeli dapat langsung membayar DP lewat QRIS dinamis setelah harga tersimpan.</p>
         </div>
         @endunless
         <div>

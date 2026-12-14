@@ -28,7 +28,7 @@ class ContentCmsTest extends TestCase
 
     private function admin(): static
     {
-        return $this->as('fakhriza@desaininaja.test');
+        return $this->as('fakhriza@desaininaja.com');
     }
 
     private function servicePayload(array $o = []): array
@@ -46,12 +46,12 @@ class ContentCmsTest extends TestCase
     }
 
     foreach ($uris as $uri) {
-        $this->as('ifan@desaininaja.test')->get($uri)->assertForbidden();   // bendahara
-        $this->as('fadila@desaininaja.test')->get($uri)->assertForbidden(); // karyawan
+        $this->as('ifan@desaininaja.com')->get($uri)->assertForbidden();   // bendahara
+        $this->as('fadila@desaininaja.com')->get($uri)->assertForbidden(); // karyawan
         $this->admin()->get($uri)->assertOk();
     }
 
-    $this->as('fadila@desaininaja.test')
+    $this->as('fadila@desaininaja.com')
         ->post('/admin/testimoni', ['client_name' => 'x', 'content' => 'y', 'is_published' => 1])
         ->assertForbidden();
     $this->assertSame(1, Testimonial::count()); // tidak ada testimoni baru yang lolos (hanya milik Bos Rizky)
@@ -143,10 +143,10 @@ class ContentCmsTest extends TestCase
 
     public function test_contact_settings_update_public_pages_and_are_audited(): void
     {
-        $this->admin()->put('/admin/konten', ['whatsapp' => '081111222333', 'instagram' => '@desainin_.aja', 'email' => 'halo@desaininaja.test', 'city' => 'Purwokerto', 'about_text' => "Kami tim kecil.\nKami suka desain."])
+        $this->admin()->put('/admin/konten', ['whatsapp' => '081111222333', 'instagram' => '@desainin_.aja', 'email' => 'halo@desaininaja.com', 'city' => 'Purwokerto', 'about_text' => "Kami tim kecil.\nKami suka desain."])
             ->assertSessionHasNoErrors();
 
-        $this->get('/kontak')->assertSee('wa.me/6281111222333', false)->assertSee('halo@desaininaja.test');
+        $this->get('/kontak')->assertSee('wa.me/6281111222333', false)->assertSee('halo@desaininaja.com');
         $this->get('/tentang')->assertSee('Kami tim kecil.');
         $this->assertDatabaseHas('audit_logs', ['action' => 'site_contents.updated']);
 
@@ -159,5 +159,80 @@ class ContentCmsTest extends TestCase
     {
         $this->admin()->put('/admin/konten', ['whatsapp' => '123', 'instagram' => 'https://x.com/a b', 'email' => 'bukan-email', 'city' => ''])
             ->assertSessionHasErrors(['whatsapp', 'instagram', 'email', 'city']);
+    }
+
+    public function test_only_admin_can_edit_and_reset_main_website_content(): void
+    {
+        $payload = [
+            'whatsapp'              => '081234567890',
+            'instagram'             => 'desainin_.aja',
+            'email'                 => 'halo@desaininaja.com',
+            'city'                  => 'Banyumas',
+            'hero_title'            => 'Desain Cepat dan Berkarakter.',
+            'hero_subtitle'         => 'Solusi visual untuk brand lokal',
+            'hero_cta_text'         => 'Mulai Pesan Sekarang',
+            'home_services_title'   => 'Pilih Layanan Terbaik',
+            'home_cta_title'        => 'Butuh Desain Hari Ini?',
+            'footer_tagline'        => 'Studio desain kreatif dari {city}.',
+            'about_title'           => 'Tentang Tim DesaininAja',
+            'about_text'            => 'Kami membantu UMKM tampil menonjol.',
+            'pricing_terms_items'   => "DP 50% di awal.\nRevisi maksimal 3 kali.",
+            'home_steps'            => [
+                ['title' => '1. Konsultasi', 'text' => 'Diskusikan kebutuhan Anda.'],
+                ['title' => '2. Bayar DP', 'text' => 'Gunakan QRIS dinamis.'],
+            ],
+            'about_team'            => [
+                ['name' => 'Raka Pratama', 'initials' => 'RP', 'role' => 'Lead Designer'],
+            ],
+            'how_steps'             => [
+                ['title' => 'Kirim Brief', 'text' => 'Isi form pemesanan online.'],
+            ],
+        ];
+
+        // Non-admin ditolak
+        $this->as('ifan@desaininaja.com')->put('/admin/konten', $payload)->assertForbidden();
+        $this->as('fadila@desaininaja.com')->put('/admin/konten', $payload)->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post('/admin/konten/reset')->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post('/admin/konten/reset')->assertForbidden();
+
+        // Admin menyimpan perubahan isi web utama
+        $this->admin()->put('/admin/konten', $payload)->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Desain Cepat dan Berkarakter.')
+            ->assertSee('Solusi visual untuk brand lokal')
+            ->assertSee('Mulai Pesan Sekarang')
+            ->assertSee('Pilih Layanan Terbaik')
+            ->assertSee('Butuh Desain Hari Ini?')
+            ->assertSee('Studio desain kreatif dari Banyumas.')
+            ->assertSee('1. Konsultasi');
+
+        $this->get('/tentang')
+            ->assertOk()
+            ->assertSee('Tentang Tim DesaininAja')
+            ->assertSee('Kami membantu UMKM tampil menonjol.')
+            ->assertSee('Raka Pratama')
+            ->assertSee('Lead Designer');
+
+        $this->get('/cara-pemesanan')
+            ->assertOk()
+            ->assertSee('Kirim Brief');
+
+        $this->get('/harga')
+            ->assertOk()
+            ->assertSee('DP 50% di awal.');
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'site_contents.updated']);
+
+        // Reset teks ke bawaan tetap mempertahankan kontak & kota
+        $this->admin()->post('/admin/konten/reset')->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Biar usahamu nggak kelihatan pasaran.')
+            ->assertDontSee('Desain Cepat dan Berkarakter.');
+        $this->get('/kontak')->assertSee('Banyumas')->assertSee('wa.me/6281234567890', false);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'site_contents.reset_texts']);
     }
 }

@@ -33,7 +33,7 @@ class OrdersTest extends TestCase
 
     private function admin(): static
     {
-        return $this->as('fakhriza@desaininaja.test');
+        return $this->as('fakhriza@desaininaja.com');
     }
 
     private function posterId(): int
@@ -164,39 +164,39 @@ class OrdersTest extends TestCase
 
     public function test_karyawan_works_only_on_own_orders_and_never_sees_price(): void
     {
-        $fadila = $this->user('fadila@desaininaja.test')->employee;
-        $della = $this->user('della@desaininaja.test')->employee;
+        $fadila = $this->user('fadila@desaininaja.com')->employee;
+        $della = $this->user('della@desaininaja.com')->employee;
         $mine = $this->createOrder(['designer_id' => $fadila->id, 'new_phone' => '081234500010']);
         $other = $this->createOrder(['designer_id' => $della->id, 'new_phone' => '081234500011', 'new_name' => 'Lain']);
 
-        $this->as('fadila@desaininaja.test')->get("/pesanan/{$other->id}")->assertNotFound();
-        $this->as('fadila@desaininaja.test')->post("/pesanan/{$other->id}/status", ['status' => 'sedang_dikerjakan'])->assertNotFound();
+        $this->as('fadila@desaininaja.com')->get("/pesanan/{$other->id}")->assertNotFound();
+        $this->as('fadila@desaininaja.com')->post("/pesanan/{$other->id}/status", ['status' => 'sedang_dikerjakan'])->assertNotFound();
 
-        $page = $this->as('fadila@desaininaja.test')->get("/pesanan/{$mine->id}")->assertOk();
+        $page = $this->as('fadila@desaininaja.com')->get("/pesanan/{$mine->id}")->assertOk();
         $page->assertDontSee('Rp40.000')->assertDontSee('6281234500010')->assertDontSee('Batalkan pesanan');
-        $this->as('fadila@desaininaja.test')->get('/pesanan')->assertOk()->assertDontSee('Rp40.000')->assertDontSee($other->order_no);
+        $this->as('fadila@desaininaja.com')->get('/pesanan')->assertOk()->assertDontSee('Rp40.000')->assertDontSee($other->order_no);
 
-        $this->as('fadila@desaininaja.test')->post("/pesanan/{$mine->id}/status", ['status' => 'sedang_dikerjakan'])->assertSessionHasNoErrors();
-        $this->as('fadila@desaininaja.test')->post("/pesanan/{$mine->id}/status", ['status' => 'selesai'])->assertSessionHasErrors('status');
-        $this->as('fadila@desaininaja.test')->post("/pesanan/{$mine->id}/status", ['status' => 'dibatalkan', 'reason' => 'x'])->assertSessionHasErrors('status');
+        $this->as('fadila@desaininaja.com')->post("/pesanan/{$mine->id}/status", ['status' => 'sedang_dikerjakan'])->assertSessionHasNoErrors();
+        $this->as('fadila@desaininaja.com')->post("/pesanan/{$mine->id}/status", ['status' => 'selesai'])->assertSessionHasErrors('status');
+        $this->as('fadila@desaininaja.com')->post("/pesanan/{$mine->id}/status", ['status' => 'dibatalkan', 'reason' => 'x'])->assertSessionHasErrors('status');
         $this->assertSame('sedang_dikerjakan', $mine->fresh()->status);
 
-        $this->as('fadila@desaininaja.test')->get('/pesanan/baru')->assertForbidden();
-        $this->as('fadila@desaininaja.test')->post('/pesanan', $this->payload())->assertForbidden();
-        $this->as('fadila@desaininaja.test')->get("/pesanan/{$mine->id}/ubah")->assertForbidden();
-        $this->as('fadila@desaininaja.test')->get('/pelanggan')->assertForbidden();
+        $this->as('fadila@desaininaja.com')->get('/pesanan/baru')->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post('/pesanan', $this->payload())->assertForbidden();
+        $this->as('fadila@desaininaja.com')->get("/pesanan/{$mine->id}/ubah")->assertForbidden();
+        $this->as('fadila@desaininaja.com')->get('/pelanggan')->assertForbidden();
     }
 
     public function test_bendahara_can_view_but_not_change(): void
     {
         $order = $this->createOrder();
 
-        $this->as('ifan@desaininaja.test')->get('/pesanan')->assertOk()->assertSee('Rp40.000');
-        $this->as('ifan@desaininaja.test')->get("/pesanan/{$order->id}")->assertOk();
-        $this->as('ifan@desaininaja.test')->get('/pelanggan')->assertOk();
-        $this->as('ifan@desaininaja.test')->get('/pesanan/baru')->assertForbidden();
-        $this->as('ifan@desaininaja.test')->post("/pesanan/{$order->id}/status", ['status' => 'sedang_dikerjakan'])->assertSessionHasErrors('status');
-        $this->as('ifan@desaininaja.test')->get('/pelanggan/baru')->assertForbidden();
+        $this->as('ifan@desaininaja.com')->get('/pesanan')->assertOk()->assertSee('Rp40.000');
+        $this->as('ifan@desaininaja.com')->get("/pesanan/{$order->id}")->assertOk();
+        $this->as('ifan@desaininaja.com')->get('/pelanggan')->assertOk();
+        $this->as('ifan@desaininaja.com')->get('/pesanan/baru')->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post("/pesanan/{$order->id}/status", ['status' => 'sedang_dikerjakan'])->assertSessionHasErrors('status');
+        $this->as('ifan@desaininaja.com')->get('/pelanggan/baru')->assertForbidden();
     }
 
     public function test_customers_crud_and_unique_phone(): void
@@ -218,5 +218,57 @@ class OrdersTest extends TestCase
         $total = Order::where('order_no', 'like', 'DA-H-%')->sum('total_price');
         $this->createOrder();
         $this->assertSame((int) $total, (int) Order::where('order_no', 'like', 'DA-H-%')->sum('total_price'));
+    }
+
+    public function test_only_admin_can_delete_order_history_and_ledger_stays_intact(): void
+    {
+        $fadila = \App\Models\Employee::whereHas('user', fn ($q) => $q->where('email', 'fadila@desaininaja.com'))->firstOrFail();
+
+        $activeOrder = $this->createOrder(['status' => 'menunggu_dp', 'designer_id' => $fadila->id]);
+        $cancelledOrder = $this->createOrder(['status' => 'menunggu_dp']);
+        $this->admin()->post("/pesanan/{$cancelledOrder->id}/status", [
+            'status' => 'dibatalkan',
+            'reason' => 'Dibatalkan pelanggan',
+        ])->assertSessionHasNoErrors();
+
+        $cashBefore = app(\App\Services\LedgerService::class)->summary()['cash'];
+
+        // Non-admin ditolak & tidak melihat tombol hapus
+        $this->as('ifan@desaininaja.com')->get("/pesanan/{$cancelledOrder->id}")
+            ->assertOk()
+            ->assertDontSee('Hapus pesanan');
+        $this->as('ifan@desaininaja.com')->delete("/pesanan/{$cancelledOrder->id}")->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post('/pesanan/bersihkan-riwayat')->assertForbidden();
+
+        $this->as('fadila@desaininaja.com')->get("/pesanan/{$activeOrder->id}")
+            ->assertOk()
+            ->assertDontSee('Hapus pesanan');
+        $this->as('fadila@desaininaja.com')->delete("/pesanan/{$activeOrder->id}")->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post('/pesanan/bersihkan-riwayat')->assertForbidden();
+
+        // Admin melihat bagian riwayat pesanan di dashboard
+        $this->admin()->get('/admin')
+            ->assertOk()
+            ->assertSee('Riwayat pesanan')
+            ->assertSee($cancelledOrder->order_no)
+            ->assertSee('Hapus semua riwayat');
+
+        // Hapus satu riwayat pesanan (soft delete)
+        $this->admin()->from('/admin')
+            ->delete("/pesanan/{$cancelledOrder->id}")
+            ->assertRedirect('/admin');
+
+        $this->assertSoftDeleted('orders', ['id' => $cancelledOrder->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'order.deleted', 'entity_id' => $cancelledOrder->id]);
+
+        // Bersihkan semua sisa riwayat (termasuk data historis); pesanan aktif tetap aman
+        $this->admin()->from('/admin')
+            ->post('/pesanan/bersihkan-riwayat')
+            ->assertRedirect('/admin');
+
+        $this->assertNotSoftDeleted('orders', ['id' => $activeOrder->id]);
+        $this->assertSame(0, Order::whereIn('status', ['selesai', 'dibatalkan'])->count());
+        $this->assertSame(0, Order::where('is_historical', true)->count());
+        $this->assertSame($cashBefore, app(\App\Services\LedgerService::class)->summary()['cash']);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\PasswordController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,12 +21,11 @@ Route::middleware('auth')->group(function () {
         ->name('password.update');
 });
 
-// Placeholder dashboard per role (diisi sungguhan di Tahap 4-5)
-Route::middleware(['auth', 'role:admin'])->get('/admin', fn () => view('dashboard.placeholder', ['title' => 'Dashboard Admin']))
+Route::middleware(['auth', 'role:admin'])->get('/admin', [DashboardController::class, 'admin'])
     ->name('dashboard.admin');
-Route::middleware(['auth', 'role:bendahara'])->get('/bendahara', fn () => view('dashboard.placeholder', ['title' => 'Dashboard Bendahara']))
+Route::middleware(['auth', 'role:bendahara'])->get('/bendahara', [DashboardController::class, 'bendahara'])
     ->name('dashboard.bendahara');
-Route::middleware(['auth', 'role:karyawan'])->get('/karyawan', fn () => view('dashboard.placeholder', ['title' => 'Dashboard Karyawan']))
+Route::middleware(['auth', 'role:karyawan'])->get('/karyawan', [DashboardController::class, 'karyawan'])
     ->name('dashboard.karyawan');
 
     require __DIR__.'/public.php';

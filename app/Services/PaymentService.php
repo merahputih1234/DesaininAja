@@ -37,7 +37,7 @@ class PaymentService
         return max(0, (int) $order->total_price - $this->paidAmount($order->id));
     }
 
-    public function record(Order $order, array $data, User $by, ?UploadedFile $proof = null): Payment
+    public function record(Order $order, array $data, User $by, ?UploadedFile $proof = null, ?string $copyProofFrom = null): Payment
     {
         if (! $by->hasRole('admin', 'bendahara')) {
             throw new AuthorizationException('Peran Anda tidak boleh mencatat pembayaran.');
@@ -45,6 +45,13 @@ class PaymentService
 
         // Bukti disimpan di disk privat (di luar folder publik).
         $stored = $proof?->store('proofs/payments', 'local');
+        if (! $stored && $copyProofFrom && Storage::disk('local')->exists($copyProofFrom)) {
+            $ext = pathinfo($copyProofFrom, PATHINFO_EXTENSION) ?: 'jpg';
+            $target = 'proofs/payments/' . uniqid('qris_', true) . '.' . $ext;
+            if (Storage::disk('local')->copy($copyProofFrom, $target)) {
+                $stored = $target;
+            }
+        }
 
         try {
             return DB::transaction(function () use ($order, $data, $by, $stored) {
@@ -74,11 +81,13 @@ class PaymentService
                     'method' => $data['method'] ?? null, 'proof_path' => $stored, 'status' => 'verified', 'verified_by' => $by->id,
                 ]);
                 $this->ledger->recordOrderPayment($payment, $order, $by);
+                AdminNotificationService::paymentRecorded($payment, $order, $by);
 
-                if ($type === 'dp' && $order->status === 'menunggu_dp') {
+                if ($type === 'dp' && in_array($order->status, ['menunggu_dp', 'menunggu_konfirmasi'], true)) {
                     $before = $order->only(['status']);
                     $order->update(['status' => 'menunggu_pengerjaan']);
                     AuditLogger::log('order.status_changed', $order, $before, ['status' => 'menunggu_pengerjaan', 'reason' => 'DP diterima'], $by->id);
+                    AdminNotificationService::processUpdated($order, $before['status'], 'menunggu_pengerjaan', $by, 'DP diterima');
                 }
                 AuditLogger::log('payment.recorded', $payment, null, $payment->only(['order_id', 'type', 'amount', 'received_at', 'method']), $by->id);
 

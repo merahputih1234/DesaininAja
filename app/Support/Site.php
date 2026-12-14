@@ -17,6 +17,52 @@ final class Site
         return $fallback === '' || $fallback === null ? null : (string) $fallback;
     }
 
+    /** Teks halaman web publik dari CMS; bila belum diisi admin atau kosong, gunakan teks bawaan. */
+    public static function text(string $key, ?string $fallback = null, array $replacements = []): string
+    {
+        $val = SiteContent::get($key);
+        $text = ($val !== null && trim($val) !== '')
+            ? $val
+            : ($fallback ?? (string) (SiteContent::default($key) ?? ''));
+
+        if ($replacements !== []) {
+            $text = strtr($text, $replacements);
+        }
+
+        return $text;
+    }
+
+    /**
+     * Daftar terstruktur (JSON di site_contents) seperti langkah cara pesan atau tim.
+     *
+     * @return array<int, array<string, string>>
+     */
+    public static function list(string $key): array
+    {
+        $raw = SiteContent::get($key);
+        if ($raw !== null && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && $decoded !== []) {
+                return array_values(array_filter($decoded, fn ($row) => is_array($row)));
+            }
+        }
+
+        $default = SiteContent::default($key);
+
+        return is_array($default) ? $default : [];
+    }
+
+    /** Daftar baris teks (dipisah baris baru) seperti ketentuan pemesanan. @return array<int, string> */
+    public static function lines(string $key): array
+    {
+        $raw = self::text($key);
+
+        return array_values(array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', $raw) ?: []),
+            fn ($line) => $line !== ''
+        ));
+    }
+
     public static function rupiah(int|string|null $value): string
     {
         return $value === null || $value === '' ? '-' : 'Rp' . number_format((int) $value, 0, ',', '.');
@@ -59,7 +105,7 @@ final class Site
         return $handle === '' ? null : 'https://instagram.com/' . $handle;
     }
 
-    /** Deskripsi singkat layanan. Di Tahap 4B diganti kolom deskripsi yang bisa diedit admin. */
+    /** Deskripsi singkat layanan. */
     public static function serviceBlurb(string $name): string
     {
         $n = strtolower($name);

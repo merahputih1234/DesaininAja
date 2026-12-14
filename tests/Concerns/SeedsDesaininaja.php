@@ -16,7 +16,7 @@ trait SeedsDesaininaja
     /** $name: fakhriza | ifan | fadila | della | ronggo */
     protected function person(string $name): User
     {
-        return User::where('email', "$name@desaininaja.test")->firstOrFail();
+        return User::where('email', "$name@desaininaja.com")->firstOrFail();
     }
 
     protected function setPassword(User $user, string $plain): void

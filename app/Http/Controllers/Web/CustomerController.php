@@ -31,7 +31,7 @@ class CustomerController extends Controller
         $customers = DB::table('customers as c')
             ->leftJoin('orders as o', fn ($j) => $j->on('o.customer_id', '=', 'c.id')->whereNull('o.deleted_at'))
             ->whereNull('c.deleted_at')
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('c.name', 'like', "%{$search}%")->orWhere('c.phone', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereLike('c.name', "%{$search}%")->orWhereLike('c.phone', "%{$search}%")))
             ->groupBy('c.id', 'c.name', 'c.phone', 'c.segment', 'c.source')
             ->orderBy('c.name')
             ->selectRaw('c.id, c.name, c.phone, c.segment, c.source, COUNT(o.id) as orders_count, MAX(o.ordered_at) as last_order')

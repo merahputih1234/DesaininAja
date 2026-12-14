@@ -55,7 +55,7 @@ class OrderService
 
     public function __construct(private PaymentService $payments) {}
 
-    private const AUDIT_FIELDS = ['order_no', 'customer_id', 'designer_id', 'status', 'deadline_at', 'brief', 'total_price', 'is_express', 'revision_count', 'cancel_reason'];
+    private const AUDIT_FIELDS = ['order_no', 'customer_id', 'designer_id', 'status', 'deadline_at', 'brief', 'total_price', 'dp_amount', 'is_express', 'revision_count', 'cancel_reason'];
 
     public function isTerminal(string $status): bool
     {
@@ -113,6 +113,10 @@ class OrderService
 
             $express = (bool) ($data['is_express'] ?? false);
             $items = $this->buildItems($data['items'], $express);
+            $totalPrice = (int) $items->sum('subtotal');
+            $dpAmount = isset($data['dp_amount']) && (int) $data['dp_amount'] > 0
+                ? min($totalPrice, (int) $data['dp_amount'])
+                : null;
 
             $order = Order::create([
                 'order_no'       => 'TMP-' . Str::random(20), // diganti segera dengan nomor dari id (unik tanpa balapan)
@@ -122,7 +126,9 @@ class OrderService
                 'ordered_at'     => now()->toDateString(),
                 'deadline_at'    => $this->deadline($data['deadline'] ?? null),
                 'brief'          => $data['brief'] ?? null,
-                'total_price'    => (int) $items->sum('subtotal'),
+                'total_price'    => $totalPrice,
+                'dp_amount'      => $dpAmount,
+                'public_token'   => Str::random(32),
                 'is_express'     => $express,
                 'revision_count' => 0,
                 'source'         => $from ? 'web' : 'manual',
@@ -136,6 +142,7 @@ class OrderService
                 $from->update(['status' => 'dijadikan_pesanan', 'order_id' => $order->id, 'handled_by' => $by->id, 'handled_at' => now()]);
             }
             AuditLogger::log('order.created', $order, null, $order->only(self::AUDIT_FIELDS) + ['items' => $items->all(), 'from_request' => $from?->request_no], $by->id);
+            AdminNotificationService::orderCreated($order->loadMissing('customer'), $by);
 
             return $order;
         });
@@ -156,13 +163,23 @@ class OrderService
                 'brief'       => $data['brief'] ?? null,
             ];
             $items = null;
+            $effectiveTotal = (int) $order->total_price;
             if (isset($data['items']) && $this->itemsEditable($order)) {
                 $express = (bool) ($data['is_express'] ?? false);
                 $items = $this->buildItems($data['items'], $express);
                 DB::table('order_items')->where('order_id', $order->id)->delete();
                 $this->insertItems($order->id, $items);
-                $attrs['total_price'] = (int) $items->sum('subtotal');
+                $effectiveTotal = (int) $items->sum('subtotal');
+                $attrs['total_price'] = $effectiveTotal;
                 $attrs['is_express'] = $express;
+            }
+            if (array_key_exists('dp_amount', $data) && $this->itemsEditable($order)) {
+                $attrs['dp_amount'] = (int) ($data['dp_amount'] ?? 0) > 0
+                    ? min($effectiveTotal, (int) $data['dp_amount'])
+                    : null;
+            }
+            if (empty($order->public_token)) {
+                $attrs['public_token'] = Str::random(32);
             }
             $order->update($attrs);
             AuditLogger::log('order.updated', $order, $before, $order->only(self::AUDIT_FIELDS) + ($items ? ['items' => $items->all()] : []), $by->id);
@@ -208,6 +225,7 @@ class OrderService
             }
             $order->update($attrs);
             AuditLogger::log('order.status_changed', $order, $before, $order->only(self::AUDIT_FIELDS), $by->id);
+            AdminNotificationService::processUpdated($order, $before['status'], $to, $by, $notes ?? $reason);
 
             return $order;
         });

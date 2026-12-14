@@ -50,4 +50,83 @@
         @endif
     </section>
 </div>
+
+<section class="mt-6 rounded-xl border border-navy-100 bg-white p-6" aria-labelledby="ai-draft-heading">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 id="ai-draft-heading" class="font-display text-lg font-extrabold">Asisten AI (Draft)</h2>
+            <p class="text-xs text-navy-500">Hasil AI hanya berupa draft dan tidak dikirim atau disimpan otomatis.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" data-ai-kind="reply" class="btn-secondary text-sm">Draft balasan WhatsApp</button>
+            <button type="button" data-ai-kind="summary" class="btn-secondary text-sm">Draft ringkasan brief</button>
+        </div>
+    </div>
+    <p id="ai-draft-status" class="mt-3 hidden text-sm" role="status"></p>
+    <div id="ai-draft-box" class="mt-4 hidden space-y-3">
+        <label for="ai-draft-text" class="sr-only">Hasil draft AI</label>
+        <textarea id="ai-draft-text" rows="5" class="field mt-0"></textarea>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" id="ai-copy-btn" class="btn-secondary text-sm">Salin draft</button>
+            @if ($req->status !== 'dijadikan_pesanan')
+                <button type="button" id="ai-use-note-btn" class="btn-secondary text-sm">Salin ke catatan internal</button>
+            @endif
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+    const endpoint = @json(route('admin.requests.ai-draft', $req));
+    const csrf = @json(csrf_token());
+    const statusEl = document.getElementById('ai-draft-status');
+    const boxEl = document.getElementById('ai-draft-box');
+    const textEl = document.getElementById('ai-draft-text');
+
+    const setStatus = (msg, isError = false) => {
+        statusEl.textContent = msg;
+        statusEl.className = 'mt-3 text-sm ' + (isError ? 'text-rose-700' : 'text-navy-600');
+    };
+
+    document.querySelectorAll('[data-ai-kind]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            setStatus('Menyusun draft dengan Gemini AI...');
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({ kind: btn.dataset.aiKind }),
+                });
+                const json = await res.json();
+                if (!res.ok) {
+                    setStatus(json.message || 'Gagal membuat draft.', true);
+                    return;
+                }
+                textEl.value = json.draft || '';
+                boxEl.classList.remove('hidden');
+                setStatus('Draft siap. Periksa kembali sebelum digunakan.');
+            } catch {
+                setStatus('Terjadi kesalahan jaringan saat menghubungi server.', true);
+            }
+        });
+    });
+
+    document.getElementById('ai-copy-btn')?.addEventListener('click', async () => {
+        if (!textEl.value) return;
+        await navigator.clipboard?.writeText(textEl.value);
+        setStatus('Draft disalin ke clipboard.');
+    });
+
+    document.getElementById('ai-use-note-btn')?.addEventListener('click', () => {
+        const noteEl = document.getElementById('admin_note');
+        if (!noteEl || !textEl.value) return;
+        noteEl.value = textEl.value;
+        setStatus('Draft dimasukkan ke catatan internal. Klik "Simpan status" untuk menyimpan.');
+    });
+})();
+</script>
 @endsection

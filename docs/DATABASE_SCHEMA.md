@@ -1,6 +1,6 @@
 # DATABASE SCHEMA (Tahap 2)
 
-Semua uang = BIGINT Rupiah (tanpa desimal). DB: MySQL 8, utf8mb4.
+Semua uang = BIGINT Rupiah (tanpa desimal). DB: PostgreSQL.
 
 | Tabel | Isi utama |
 |---|---|
@@ -13,7 +13,7 @@ Semua uang = BIGINT Rupiah (tanpa desimal). DB: MySQL 8, utf8mb4.
 | order_items | order_id, service_id, qty, unit_price, is_express, subtotal |
 | order_files | brief/draft/final |
 | order_revisions | nomor revisi per pesanan (unik) |
-| payments | order_id, type dp/pelunasan (unik per pesanan), amount > 0, received_at, status |
+| payments | order_id, type dp/pelunasan (maksimal satu pembayaran aktif per jenis/pesanan; pembayaran reversed boleh diganti), amount > 0, received_at, status |
 | expense_categories | 8 kategori pengeluaran |
 | transaction_categories | code, default_direction, is_revenue, is_expense |
 | financial_transactions | BUKU BESAR KAS (lihat di bawah) |

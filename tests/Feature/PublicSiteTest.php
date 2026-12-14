@@ -44,6 +44,8 @@ class PublicSiteTest extends TestCase
 
     public function test_order_form_creates_request_with_number_and_normalized_phone(): void
     {
+        config(['desaininaja.whatsapp' => '62895428817107']);
+
         $this->post('/pesan', $this->validPayload())->assertRedirect('/pesan/terkirim');
 
         $req = OrderRequest::sole();
@@ -52,6 +54,16 @@ class PublicSiteTest extends TestCase
         $this->assertTrue($req->is_express);
         $this->assertMatchesRegularExpression('/^WEB-\d{4}-\d{5}$/', $req->request_no);
         $this->assertNotNull($req->service_name);
+
+        $this->get('/pesan/terkirim')
+            ->assertOk()
+            ->assertSee('https://wa.me/62895428817107?text=', false)
+            ->assertSee($req->request_no)
+            ->assertSee('Warung Uji')
+            ->assertSee($req->service_name)
+            ->assertSee('Ya (Express)')
+            ->assertSee('Poster promo menu baru ukuran feeds Instagram')
+            ->assertSee('window.location.assign(waUrl)', false);
     }
 
     public function test_honeypot_submission_is_not_stored(): void
@@ -73,10 +85,10 @@ class PublicSiteTest extends TestCase
         $req = OrderRequest::sole();
 
         $this->get('/admin/permintaan')->assertRedirect(); // tamu diarahkan ke login
-        $this->actingAs($this->user('ifan@desaininaja.test'))->get('/admin/permintaan')->assertForbidden();
-        $this->actingAs($this->user('fadila@desaininaja.test'))->get('/admin/permintaan/' . $req->id)->assertForbidden();
+        $this->actingAs($this->user('ifan@desaininaja.com'))->get('/admin/permintaan')->assertForbidden();
+        $this->actingAs($this->user('fadila@desaininaja.com'))->get('/admin/permintaan/' . $req->id)->assertForbidden();
 
-        $admin = $this->user('fakhriza@desaininaja.test');
+        $admin = $this->user('fakhriza@desaininaja.com');
         $this->actingAs($admin)->get('/admin/permintaan')->assertOk()->assertSee($req->request_no);
         $this->actingAs($admin)->patch('/admin/permintaan/' . $req->id, ['status' => 'dihubungi', 'admin_note' => 'Sudah chat'])->assertRedirect();
         $this->assertSame('dihubungi', $req->fresh()->status);

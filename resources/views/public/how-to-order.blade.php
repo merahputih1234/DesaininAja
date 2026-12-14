@@ -1,24 +1,31 @@
 @extends('layouts.public')
+@use('App\Support\Site')
 @section('title', 'Cara pemesanan')
+@section('band_class', 'bg-aqua text-ink')
+
+@section('page_header')
+<header class="pub-wrap py-12">
+    <h1 class="anim-hero-1 font-display text-[clamp(44px,7vw,80px)] font-extrabold leading-none tracking-tight">{{ Site::text('how_title') }}</h1>
+    <p class="anim-hero-2 mt-5 max-w-[560px] text-[19px] leading-relaxed text-ink/90">{{ Site::text('how_subtitle') }}</p>
+</header>
+@endsection
+
 @section('content')
-<section class="mx-auto max-w-3xl px-5 pt-14">
-    <h1 class="font-display text-4xl font-extrabold">Cara pemesanan</h1>
-    <ol class="mt-10 space-y-8">
-        @foreach ([
-            ['Hubungi kami', 'Isi form pemesanan, chat WhatsApp, atau DM Instagram.'],
-            ['Isi brief', 'Referensi warna, gaya visual, teks utama, dan deadline. Brief disetujui sebelum desain dimulai.'],
-            ['Sepakati harga', 'Termasuk pilihan express bila deadline mepet.'],
-            ['Bayar DP', 'Minimal 50% untuk paket event dan pesanan bernilai besar.'],
-            ['Desain dikerjakan', 'Desainer mengerjakan, lalu quality control memeriksa keunikannya.'],
-            ['Revisi', 'Draf dikirim dan bisa direvisi sampai 3 kali revisi mayor. Mohon konfirmasi draf dalam 1 × 24 jam.'],
-            ['Pelunasan dan file final', 'File beresolusi tinggi dikirim setelah pelunasan.'],
-        ] as $i => [$title, $text])
-            <li class="grid grid-cols-[3rem_1fr] gap-4">
-                <span class="font-display text-3xl font-extrabold text-cyan-600" aria-hidden="true">{{ $i + 1 }}</span>
-                <div><h2 class="font-semibold">{{ $title }}</h2><p class="mt-1 text-sm leading-relaxed text-navy-700">{{ $text }}</p></div>
+<section class="pub-wrap py-12">
+    <ol class="flex flex-col gap-4">
+        @foreach (Site::list('how_steps') as $i => $step)
+            <li data-reveal data-reveal-delay="{{ ($i % 5) * 70 }}" class="pub-card-hover flex flex-col gap-4 rounded-[24px] bg-mist p-7 sm:flex-row sm:items-center sm:gap-7">
+                <div class="min-w-[40px] font-display text-[48px] font-extrabold leading-none text-cobalt" aria-hidden="true">{{ $i + 1 }}</div>
+                <div>
+                    <h2 class="font-display text-2xl font-extrabold tracking-tight">{{ $step['title'] ?? '' }}</h2>
+                    <p class="mt-1 leading-relaxed text-ink/85">{{ $step['text'] ?? '' }}</p>
+                </div>
             </li>
         @endforeach
     </ol>
-    <a href="{{ route('public.order') }}" class="btn-primary mt-12">Isi form pemesanan</a>
+
+    <div data-reveal class="mt-10">
+        <a href="{{ route('public.order') }}" class="pub-btn bg-cobalt text-white">{{ Site::text('hero_cta_text') }}</a>
+    </div>
 </section>
 @endsection

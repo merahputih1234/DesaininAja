@@ -16,6 +16,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/pesanan/{order}/ubah', [OrderController::class, 'edit'])->whereNumber('order')->name('orders.edit');
     Route::put('/pesanan/{order}', [OrderController::class, 'update'])->whereNumber('order')->name('orders.update');
     Route::post('/pesanan/{order}/status', [OrderController::class, 'transition'])->whereNumber('order')->name('orders.transition');
+    Route::delete('/pesanan/{order}', [OrderController::class, 'destroy'])->whereNumber('order')->name('orders.destroy');
+    Route::post('/pesanan/bersihkan-riwayat', [OrderController::class, 'clearHistory'])->name('orders.clear-history');
 
     Route::get('/pelanggan', [CustomerController::class, 'index'])->name('customers.index');
     Route::get('/pelanggan/baru', [CustomerController::class, 'create'])->name('customers.create');
@@ -27,12 +29,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/pesanan/{order}/pembayaran', [PaymentController::class, 'store'])->whereNumber('order')->name('payments.store');
     Route::post('/pembayaran/{payment}/balik', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('payments.reverse');
     Route::get('/bukti/pembayaran/{payment}', [PaymentController::class, 'proof'])->whereNumber('payment')->name('payments.proof');
+    Route::post('/konfirmasi-pembayaran/{confirmation}/setujui', [PaymentController::class, 'approveConfirmation'])->whereNumber('confirmation')->name('payments.confirmations.approve');
+    Route::post('/konfirmasi-pembayaran/{confirmation}/tolak', [PaymentController::class, 'rejectConfirmation'])->whereNumber('confirmation')->name('payments.confirmations.reject');
+    Route::get('/bukti/konfirmasi/{confirmation}', [PaymentController::class, 'confirmationProof'])->whereNumber('confirmation')->name('payments.confirmations.proof');
     Route::post('/pesanan/{order}/berkas', [OrderFileController::class, 'store'])->whereNumber('order')->name('files.store');
     Route::get('/pesanan/{order}/berkas/{file}', [OrderFileController::class, 'download'])->whereNumber(['order', 'file'])->name('files.download');
     Route::delete('/pesanan/{order}/berkas/{file}', [OrderFileController::class, 'destroy'])->whereNumber(['order', 'file'])->name('files.destroy');
 
-    // Keuangan: buku kas (admin, bendahara), pencatatan dan pengajuan pengeluaran (semua peran, karyawan = pending)
+    // Keuangan: buku kas (admin, bendahara), laporan & export Excel, serta pengajuan pengeluaran
     Route::get('/keuangan', [FinanceController::class, 'index'])->name('finance.index');
+    Route::get('/keuangan/export', [FinanceController::class, 'export'])->name('finance.export');
     Route::get('/keuangan/catat', [FinanceController::class, 'create'])->name('finance.create');
     Route::post('/keuangan/catat', [FinanceController::class, 'store'])->name('finance.store');
     Route::get('/pengajuan', [FinanceController::class, 'mine'])->name('finance.mine');

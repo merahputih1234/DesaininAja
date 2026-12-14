@@ -22,7 +22,7 @@ class AuthApiTest extends TestCase
     private function login(string $pass = self::PASS)
     {
         return $this->postJson('/api/v1/auth/login', [
-            'email' => 'ifan@desaininaja.test', 'password' => $pass, 'device_name' => 'tes',
+            'email' => 'ifan@desaininaja.com', 'password' => $pass, 'device_name' => 'tes',
         ]);
     }
 
@@ -33,7 +33,7 @@ class AuthApiTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/v1/me')
-            ->assertOk()->assertJsonPath('email', 'ifan@desaininaja.test');
+            ->assertOk()->assertJsonPath('email', 'ifan@desaininaja.com');
     }
 
     public function test_wrong_password_is_rejected(): void

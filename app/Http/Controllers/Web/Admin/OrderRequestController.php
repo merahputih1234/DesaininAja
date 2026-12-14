@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrderRequest;
+use App\Services\GeminiService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 
 class OrderRequestController extends Controller
 {
@@ -43,5 +46,21 @@ class OrderRequestController extends Controller
         $orderRequest->update([...$data, 'handled_by' => $request->user()->id, 'handled_at' => now()]);
 
         return back()->with('status', 'Permintaan ' . $orderRequest->request_no . ' diperbarui.');
+    }
+
+    /** Membuat draft balasan WA atau ringkasan brief via Gemini AI (hanya draft, tidak disimpan otomatis). */
+    public function aiDraft(Request $request, OrderRequest $orderRequest, GeminiService $gemini): JsonResponse
+    {
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(['reply', 'summary'])],
+        ]);
+
+        try {
+            $draft = $gemini->draftForOrderRequest($orderRequest, $data['kind']);
+
+            return response()->json(['draft' => $draft]);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 503);
+        }
     }
 }

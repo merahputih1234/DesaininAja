@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\FinancialTransaction;
+use App\Services\FinanceExcelExportService;
 use App\Services\LedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class FinanceController extends Controller
 {
@@ -25,6 +28,29 @@ class FinanceController extends Controller
         ]);
 
         return response()->json($this->ledger->summary($data['from'] ?? null, $data['to'] ?? null));
+    }
+
+    public function export(Request $request, FinanceExcelExportService $exporter): Response
+    {
+        Gate::authorize('viewAny', FinancialTransaction::class);
+
+        $data = $request->validate([
+            'period' => ['nullable', Rule::in(['all', 'monthly', 'yearly'])],
+            'month'  => ['nullable', 'integer', 'min:1', 'max:12'],
+            'year'   => ['nullable', 'integer', 'min:2020', 'max:2100'],
+        ]);
+
+        $file = $exporter->generate(
+            $data['period'] ?? 'all',
+            isset($data['month']) ? (int) $data['month'] : null,
+            isset($data['year']) ? (int) $data['year'] : null,
+        );
+
+        return response($file['content'], 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $file['filename'] . '"',
+            'Cache-Control'       => 'no-store, no-cache',
+        ]);
     }
 
     public function index(Request $request)

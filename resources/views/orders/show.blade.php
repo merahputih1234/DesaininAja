@@ -6,7 +6,18 @@
 @section('content')
 <div class="flex flex-wrap items-center gap-3">
     <a href="{{ route('orders.index') }}" class="text-sm text-cyan-700 hover:underline">Kembali ke daftar</a>
-    @if ($canEdit)<a href="{{ route('orders.edit', $order->id) }}" class="btn-secondary ml-auto">Ubah pesanan</a>@endif
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+        @if ($canEdit)<a href="{{ route('orders.edit', $order->id) }}" class="btn-secondary">Ubah pesanan</a>@endif
+        @if ($isAdmin)
+            <form method="POST" action="{{ route('orders.destroy', $order->id) }}" onsubmit="return confirm('Hapus pesanan {{ $order->order_no }} dari daftar riwayat? Catatan kas keuangan tetap tersimpan.');">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="cursor-pointer rounded-[12px] border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-bold text-rose-700 transition-colors hover:bg-rose-600 hover:text-white">
+                    Hapus pesanan
+                </button>
+            </form>
+        @endif
+    </div>
 </div>
 
 <div class="mt-4 grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -36,8 +47,8 @@
                 </tbody>
                 @if ($canSeePrice)<tfoot class="border-t-2 border-navy-900"><tr><td class="py-2 font-semibold" colspan="2">Total</td><td class="py-2 text-right font-semibold tabular-nums">{{ Site::rupiah($order->total_price) }}</td></tr></tfoot>@endif
             </table>
-            @if ($canSeePrice && ! $order->is_historical && ! app(OrderService::class)->isTerminal($order->status) && $order->total_price >= 100000)
-                <p class="mt-3 rounded-lg bg-navy-50 p-3 text-xs text-navy-700">Saran DP 50%: <strong class="tabular-nums">{{ Site::rupiah(intdiv($order->total_price, 2)) }}</strong>. Pencatatan DP dan pelunasan tersedia di Tahap 5B.</p>
+            @if ($canSeePrice && ! $order->is_historical && ! app(OrderService::class)->isTerminal($order->status) && $order->total_price > 0)
+                <p class="mt-3 rounded-lg bg-navy-50 p-3 text-xs text-navy-700">Target DP pesanan ini: <strong class="tabular-nums">{{ Site::rupiah($dpAmount) }}</strong>{{ $order->dp_amount ? ' (ditetapkan admin)' : ' (otomatis dari persentase default)' }}.</p>
             @endif
         </section>
 
@@ -124,7 +135,7 @@
                 <form method="POST" enctype="multipart/form-data" action="{{ route('payments.store', $order->id) }}" class="mt-4 grid gap-3 border-t border-navy-100 pt-4 sm:grid-cols-2" data-remaining="{{ $remaining }}" id="payment-form">
                     @csrf<input type="hidden" name="_once" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                     <div><label for="p_type" class="label">Jenis</label><select id="p_type" name="type" class="field"><option value="dp">DP</option><option value="pelunasan">Pelunasan (sisa tagihan)</option></select></div>
-                    <div><label for="p_amount" class="label">Nominal (Rp)</label><input id="p_amount" name="amount" type="number" min="1" max="{{ $remaining }}" step="500" required class="field tabular-nums" value="{{ $payments->isEmpty() ? intdiv($order->total_price, 2) : $remaining }}"></div>
+                    <div><label for="p_amount" class="label">Nominal (Rp)</label><input id="p_amount" name="amount" type="number" min="1" max="{{ $remaining }}" step="1" required class="field tabular-nums" value="{{ $payments->isEmpty() ? min($dpAmount ?: intdiv($order->total_price, 2), $remaining) : $remaining }}"></div>
                     <div><label for="p_date" class="label">Tanggal diterima</label><input id="p_date" name="received_at" type="date" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required class="field"></div>
                     <div><label for="p_method" class="label">Metode</label><select id="p_method" name="method" class="field">@foreach ($methods as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
                     <div class="sm:col-span-2"><label for="p_proof" class="label">Bukti <span class="font-normal text-navy-500">(opsional, JPG, PNG, WEBP, atau PDF, maksimal 5 MB)</span></label><input id="p_proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="field"></div>
@@ -139,6 +150,56 @@
                 </script>
             @endif
         </section>
+
+        @if ($confirmations->isNotEmpty())
+        <section class="rounded-xl border border-amber-200 bg-white p-6">
+            <h2 class="font-display text-lg font-extrabold text-[#14214A]">Konfirmasi Bayar QRIS dari Pelanggan</h2>
+            <p class="mt-1 text-xs text-navy-500">Periksa mutasi e-wallet/rekening terlebih dahulu sebelum menyetujui masuk ke kas.</p>
+            <div class="mt-4 space-y-4">
+                @foreach ($confirmations as $cf)
+                    <div class="rounded-xl border border-navy-100 bg-navy-50/40 p-4 text-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="font-bold text-[#14214A]">{{ $cf->type === 'dp' ? 'DP' : 'Pelunasan' }} {{ Site::rupiah($cf->amount) }}</span>
+                                @if ($cf->fee_amount > 0)
+                                    <span class="text-xs text-navy-500">(+ biaya QRIS {{ Site::rupiah($cf->fee_amount) }} = {{ Site::rupiah($cf->total_paid) }})</span>
+                                @endif
+                                <span class="block text-xs text-navy-600">Pengirim: <strong>{{ $cf->payer_name }}</strong> · {{ $cf->created_at->translatedFormat('d M Y H:i') }}</span>
+                            </div>
+                            <span @class([
+                                'rounded-full px-2.5 py-0.5 text-xs font-bold',
+                                'bg-amber-100 text-amber-800' => $cf->status === 'pending',
+                                'bg-emerald-100 text-emerald-800' => $cf->status === 'approved',
+                                'bg-rose-100 text-rose-800' => $cf->status === 'rejected',
+                            ])>{{ ['pending' => 'Menunggu verifikasi', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$cf->status] ?? $cf->status }}</span>
+                        </div>
+                        @if ($cf->notes)
+                            <p class="mt-2 text-xs text-navy-600">Catatan: {{ $cf->notes }}</p>
+                        @endif
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <a href="{{ route('payments.confirmations.proof', $cf->id) }}" target="_blank" rel="noopener" class="text-xs font-semibold text-cyan-700 underline">Lihat bukti bayar</a>
+                            @if ($cf->status === 'pending')
+                                <form method="POST" action="{{ route('payments.confirmations.approve', $cf->id) }}" onsubmit="return confirm('Dana sudah dipastikan masuk? Pembayaran akan dicatat ke buku kas.')">
+                                    @csrf
+                                    <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">Setujui &amp; Catat ke Kas</button>
+                                </form>
+                                <details class="inline-block">
+                                    <summary class="cursor-pointer text-xs font-semibold text-rose-700 hover:underline">Tolak</summary>
+                                    <form method="POST" action="{{ route('payments.confirmations.reject', $cf->id) }}" class="mt-2 flex flex-wrap gap-2">
+                                        @csrf
+                                        <input name="rejection_reason" required maxlength="255" placeholder="Alasan penolakan (mis. nominal belum masuk)" class="field mt-0 w-64 text-xs">
+                                        <button class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-800 hover:bg-rose-100">Kirim penolakan</button>
+                                    </form>
+                                </details>
+                            @elseif ($cf->status === 'rejected' && $cf->rejection_reason)
+                                <span class="text-xs text-rose-700">Alasan: {{ $cf->rejection_reason }}</span>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+        @endif
         @endif
     </div>
 
@@ -176,6 +237,54 @@
                 <p class="mt-3 text-sm text-navy-500">Tidak ada perubahan status yang bisa Anda lakukan sekarang.</p>
             @endif
         </section>
+
+        @if ($canSeePrice && $publicPaymentUrl)
+            <section class="rounded-xl border border-cyan-200 bg-white p-6">
+                <h2 class="font-display text-lg font-extrabold text-[#14214A]">Link Pembayaran Pelanggan</h2>
+                <p class="mt-1 text-xs text-navy-500">Bagikan tautan ini ke pembeli agar mereka dapat melihat konfirmasi harga &amp; membayar lewat QRIS dinamis.</p>
+                <div class="mt-3 flex gap-2">
+                    <input type="text" readonly value="{{ $publicPaymentUrl }}" id="order-public-link" class="field mt-0 font-mono text-xs">
+                    <button type="button" id="copy-public-link-btn" class="btn-secondary shrink-0 px-3 py-2 text-xs">Salin</button>
+                </div>
+                <p id="copy-link-status" class="mt-1 hidden text-xs font-medium text-emerald-700">Tautan disalin!</p>
+                @if ($waBillUrl)
+                    <a href="{{ $waBillUrl }}" target="_blank" rel="noopener" class="btn-primary mt-3 w-full text-center text-xs">Kirim Tagihan &amp; Link QRIS ke WhatsApp</a>
+                @endif
+
+                @if ($qrisPanel)
+                    <div class="mt-4 rounded-xl border border-navy-100 bg-[#F8FAFC] p-4 text-center">
+                        <span class="inline-block rounded-full bg-[#14214A] px-2.5 py-0.5 text-[11px] font-bold text-[#FEC93B]">QRIS Dinamis · {{ $qrisPanel['label'] }}</span>
+                        <canvas id="admin-order-qris-canvas" data-payload="{{ $qrisPanel['payload'] }}" class="mx-auto mt-3 rounded-lg bg-white p-2 shadow-xs"></canvas>
+                        <p class="mt-2 font-display text-lg font-extrabold text-[#14214A] tabular-nums">{{ Site::rupiah($qrisPanel['totals']['total_amount']) }}</p>
+                        @if ($qrisPanel['totals']['fee_amount'] > 0)
+                            <p class="text-[11px] text-navy-500">{{ $qrisPanel['label'] }} {{ Site::rupiah($qrisPanel['totals']['base_amount']) }} + Biaya QRIS {{ Site::rupiah($qrisPanel['totals']['fee_amount']) }}</p>
+                        @endif
+                        <p class="mt-1 text-xs text-navy-600">{{ $qrisPanel['parsed']['merchantName'] ?? 'Merchant' }} · {{ $qrisPanel['parsed']['merchantCity'] ?? '' }}</p>
+                        <button type="button" id="admin-download-qris-btn" class="btn-secondary mt-3 w-full py-2 text-xs">Unduh Gambar QRIS</button>
+                    </div>
+                @endif
+            </section>
+            <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('copy-public-link-btn')?.addEventListener('click', async () => {
+                    const inp = document.getElementById('order-public-link');
+                    if (!inp) return;
+                    await navigator.clipboard?.writeText(inp.value);
+                    document.getElementById('copy-link-status')?.classList.remove('hidden');
+                });
+                const canvas = document.getElementById('admin-order-qris-canvas');
+                if (canvas && window.DesaininQris && canvas.dataset.payload) {
+                    window.DesaininQris.renderToCanvas(canvas, canvas.dataset.payload, 200);
+                    document.getElementById('admin-download-qris-btn')?.addEventListener('click', () => {
+                        const a = document.createElement('a');
+                        a.href = canvas.toDataURL('image/png');
+                        a.download = 'QRIS-{{ $order->order_no }}.png';
+                        a.click();
+                    });
+                }
+            });
+            </script>
+        @endif
 
         @if ($isAdmin && $history->isNotEmpty())
             <section class="rounded-xl border border-navy-100 bg-white p-6">

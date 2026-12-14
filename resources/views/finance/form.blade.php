@@ -30,7 +30,7 @@
         </div>
         <div>
             <label for="amount" class="label">Nominal (Rp)</label>
-            <input id="amount" name="amount" type="number" min="1" step="500" value="{{ old('amount') }}" required class="field tabular-nums">
+            <input id="amount" name="amount" type="number" min="1" step="1" value="{{ old('amount') }}" required class="field tabular-nums">
             @error('amount')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
         <div>

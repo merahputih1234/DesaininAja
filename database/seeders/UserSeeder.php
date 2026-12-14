@@ -13,11 +13,11 @@ class UserSeeder extends Seeder
     {
         // Email contoh untuk pengembangan lokal. Ganti dengan email asli nanti.
         $people = [
-            ['admin',     'Fakhriza Alwi',     'fakhriza@desaininaja.test', 'Owner'],
-            ['bendahara', 'Ifan Nur F.',       'ifan@desaininaja.test',     'Bendahara'],
-            ['karyawan',  'Fadila Syifa A.',   'fadila@desaininaja.test',   'Desainer grafis'],
-            ['karyawan',  'Della Agnesica P.', 'della@desaininaja.test',    'Desainer grafis'],
-            ['karyawan',  'Ronggo Nur M.',     'ronggo@desaininaja.test',   'Marketing, promosi, konten, dan quality control'],
+            ['admin',     'Fakhriza Alwi',     'fakhriza@desaininaja.com', 'Owner'],
+            ['bendahara', 'Ifan Nur F.',       'ifan@desaininaja.com',     'Bendahara'],
+            ['karyawan',  'Fadila Syifa A.',   'fadila@desaininaja.com',   'Desainer grafis'],
+            ['karyawan',  'Della Agnesica P.', 'della@desaininaja.com',    'Desainer grafis'],
+            ['karyawan',  'Ronggo Nur M.',     'ronggo@desaininaja.com',   'Marketing, promosi, konten, dan quality control'],
         ];
 
         $fixed = env('SEED_DEFAULT_PASSWORD');

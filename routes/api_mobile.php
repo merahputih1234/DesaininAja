@@ -1,9 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminNotificationController;
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\OrderFlowController;
+use App\Http\Controllers\Api\V1\OrderRequestController;
 use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\PortfolioController;
+use App\Http\Controllers\Api\V1\ServiceController;
+use App\Http\Controllers\Api\V1\SiteContentController;
+use App\Http\Controllers\Api\V1\TestimonialController;
 use Illuminate\Support\Facades\Route;
 
 // Endpoint tambahan untuk aplikasi Android (Tahap 6A). Dimuat dari routes/api.php, jadi berawalan /api.
@@ -19,7 +26,47 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:120,1'])->group(funct
     Route::post('orders/{order}/payments', [PaymentController::class, 'store'])->whereNumber('order');
     Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->whereNumber('payment');
     Route::get('payments/{payment}/proof', [PaymentController::class, 'proof'])->whereNumber('payment');
+    Route::post('payment-confirmations/{confirmation}/approve', [PaymentController::class, 'approveConfirmation'])->whereNumber('confirmation');
+    Route::post('payment-confirmations/{confirmation}/reject', [PaymentController::class, 'rejectConfirmation'])->whereNumber('confirmation');
+    Route::get('payment-confirmations/{confirmation}/proof', [PaymentController::class, 'confirmationProof'])->whereNumber('confirmation');
 
     Route::post('finance/expenses', [ExpenseController::class, 'store']);
     Route::get('finance/transactions/{transaction}/proof', [ExpenseController::class, 'proof'])->whereNumber('transaction');
+
+    // Pelanggan (GET: admin & bendahara; POST/PUT: admin via controller guard)
+    Route::get('customers', [CustomerController::class, 'index']);
+    Route::post('customers', [CustomerController::class, 'store']);
+    Route::put('customers/{customer}', [CustomerController::class, 'update'])->whereNumber('customer');
+
+    // Modul Admin Web (khusus admin)
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('requests', [OrderRequestController::class, 'index']);
+        Route::get('requests/{orderRequest}', [OrderRequestController::class, 'show'])->whereNumber('orderRequest');
+        Route::patch('requests/{orderRequest}', [OrderRequestController::class, 'update'])->whereNumber('orderRequest');
+        Route::post('requests/{orderRequest}/ai-draft', [OrderRequestController::class, 'aiDraft'])
+            ->middleware('throttle:20,1')
+            ->whereNumber('orderRequest');
+
+        Route::get('services', [ServiceController::class, 'index']);
+        Route::post('services', [ServiceController::class, 'store']);
+        Route::put('services/{service}', [ServiceController::class, 'update'])->whereNumber('service');
+        Route::delete('services/{service}', [ServiceController::class, 'destroy'])->whereNumber('service');
+
+        Route::get('portfolio', [PortfolioController::class, 'index']);
+        Route::post('portfolio', [PortfolioController::class, 'store']);
+        Route::match(['put', 'post'], 'portfolio/{portfolioItem}', [PortfolioController::class, 'update'])->whereNumber('portfolioItem');
+        Route::delete('portfolio/{portfolioItem}', [PortfolioController::class, 'destroy'])->whereNumber('portfolioItem');
+
+        Route::get('testimonials', [TestimonialController::class, 'index']);
+        Route::post('testimonials', [TestimonialController::class, 'store']);
+        Route::put('testimonials/{testimonial}', [TestimonialController::class, 'update'])->whereNumber('testimonial');
+        Route::delete('testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->whereNumber('testimonial');
+
+        Route::get('content', [SiteContentController::class, 'show']);
+        Route::put('content', [SiteContentController::class, 'update']);
+
+        Route::get('notifications', [AdminNotificationController::class, 'index']);
+        Route::post('notifications/{notification}/read', [AdminNotificationController::class, 'read'])->whereNumber('notification');
+        Route::post('notifications/read-all', [AdminNotificationController::class, 'readAll']);
+    });
 });

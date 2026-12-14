@@ -38,4 +38,9 @@ class OrderRequest extends Model
     {
         return $this->belongsTo(User::class, 'handled_by');
     }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
 }

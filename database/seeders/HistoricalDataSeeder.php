@@ -21,7 +21,7 @@ class HistoricalDataSeeder extends Seeder
             $svc = DB::table('services')->pluck('id', 'slug');
             $designer = fn (string $first) => DB::table('employees')
                 ->join('users', 'users.id', '=', 'employees.user_id')
-                ->where('users.email', strtolower($first) . '@desaininaja.test')
+                ->where('users.email', strtolower($first) . '@desaininaja.com')
                 ->value('employees.id');
             $now = now();
 

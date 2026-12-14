@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminNotification;
 use App\Models\FinancialTransaction;
 use App\Models\Order;
 use App\Models\OrderRequest;
+use App\Models\PaymentConfirmation;
 use App\Services\LedgerService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
@@ -36,10 +38,12 @@ class DashboardController extends Controller
                 'next_order_id' => $next?->id,
             ],
             'finance' => $finance ? $this->ledger->summary() + [
-                'pending_submissions' => FinancialTransaction::where('status', 'pending')->count(),
-                'unpaid_orders'       => $this->unpaidOrders(),
+                'pending_submissions'        => FinancialTransaction::where('status', 'pending')->count(),
+                'pending_qris_confirmations' => PaymentConfirmation::where('status', 'pending')->count(),
+                'unpaid_orders'              => $this->unpaidOrders(),
             ] : null,
             'web_requests_new'        => $role === 'admin' ? OrderRequest::where('status', 'baru')->count() : null,
+            'unread_notifications'    => $role === 'admin' ? AdminNotification::unread()->count() : null,
             'my_submissions_pending'  => $role === 'karyawan' ? FinancialTransaction::where('created_by', $user->id)->where('status', 'pending')->count() : null,
         ]);
     }
@@ -66,7 +70,7 @@ class DashboardController extends Controller
         return DB::table('orders as o')->whereNull('o.deleted_at')->whereNotIn('o.status', ['selesai', 'dibatalkan'])
             ->whereRaw("o.total_price > COALESCE((SELECT SUM(CASE WHEN f.direction = 'in' THEN f.amount ELSE -f.amount END)
                 FROM financial_transactions f JOIN transaction_categories c ON c.id = f.category_id
-                WHERE f.order_id = o.id AND f.status = 'approved' AND (c.is_revenue = 1 OR c.code = 'refund')), 0)")
+                WHERE f.order_id = o.id AND f.status = 'approved' AND (c.is_revenue = true OR c.code = 'refund')), 0)")
             ->count();
     }
 }

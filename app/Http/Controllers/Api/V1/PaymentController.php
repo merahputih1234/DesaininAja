@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentConfirmation;
+use App\Services\AuditLogger;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentController extends Controller
@@ -75,5 +79,91 @@ class PaymentController extends Controller
         abort_unless($p->proof_path && Storage::disk('local')->exists($p->proof_path), 404);
 
         return Storage::disk('local')->response($p->proof_path, null, ['X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function approveConfirmation(Request $request, int $confirmation): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->hasRole('admin', 'bendahara'), 403);
+
+        $conf = PaymentConfirmation::findOrFail($confirmation);
+        if ($conf->status !== 'pending') {
+            throw ValidationException::withMessages(['payment' => 'Konfirmasi pembayaran ini sudah diproses sebelumnya.']);
+        }
+
+        $order = Order::findOrFail($conf->order_id);
+
+        $payment = DB::transaction(function () use ($conf, $order, $user) {
+            $locked = PaymentConfirmation::whereKey($conf->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'pending') {
+                throw ValidationException::withMessages(['payment' => 'Konfirmasi ini sudah diproses.']);
+            }
+
+            $payment = $this->payments->record($order, [
+                'type'        => $locked->type,
+                'amount'      => (int) $locked->amount,
+                'received_at' => $locked->created_at->toDateString(),
+                'method'      => 'qris',
+            ], $user, null, $locked->proof_path);
+
+            $locked->update([
+                'status'      => 'approved',
+                'payment_id'  => $payment->id,
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+            ]);
+
+            AuditLogger::log('payment_confirmation.approved', $locked, ['status' => 'pending'], [
+                'status' => 'approved', 'payment_id' => $payment->id, 'via' => 'api',
+            ], $user->id);
+
+            return $payment;
+        });
+
+        return response()->json([
+            'message' => 'Konfirmasi QRIS disetujui dan dicatat ke kas.',
+            'payment_id' => $payment->id,
+        ]);
+    }
+
+    public function rejectConfirmation(Request $request, int $confirmation): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->hasRole('admin', 'bendahara'), 403);
+
+        $conf = PaymentConfirmation::findOrFail($confirmation);
+        $data = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:255'],
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan wajib diisi.',
+        ]);
+
+        if ($conf->status !== 'pending') {
+            throw ValidationException::withMessages(['payment' => 'Konfirmasi pembayaran ini sudah diproses sebelumnya.']);
+        }
+
+        $conf->update([
+            'status'           => 'rejected',
+            'rejection_reason' => $data['rejection_reason'],
+            'reviewed_by'      => $user->id,
+            'reviewed_at'      => now(),
+        ]);
+
+        AuditLogger::log('payment_confirmation.rejected', $conf, ['status' => 'pending'], [
+            'status' => 'rejected', 'reason' => $data['rejection_reason'], 'via' => 'api',
+        ], $user->id);
+
+        return response()->json([
+            'message' => 'Konfirmasi pembayaran ditolak.',
+        ]);
+    }
+
+    public function confirmationProof(Request $request, int $confirmation): StreamedResponse
+    {
+        abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
+        $conf = PaymentConfirmation::findOrFail($confirmation);
+        abort_unless($conf->proof_path && Storage::disk('local')->exists($conf->proof_path), 404);
+
+        return Storage::disk('local')->response($conf->proof_path, null, ['X-Content-Type-Options' => 'nosniff']);
     }
 }

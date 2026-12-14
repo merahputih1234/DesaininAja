@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PaymentConfirmation;
+use App\Services\AuditLogger;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -50,6 +53,92 @@ class PaymentController extends Controller
         }
 
         return redirect()->route('orders.show', $order->id)->with('status', PaymentService::TYPES[$payment->type] . ' Rp' . number_format($payment->amount, 0, ',', '.') . ' dicatat dan masuk ke kas.');
+    }
+
+    public function approveConfirmation(Request $request, int $confirmation): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
+
+        $conf = PaymentConfirmation::findOrFail($confirmation);
+        if ($conf->status !== 'pending') {
+            return redirect()->route('orders.show', $conf->order_id)->withErrors([
+                'payment' => 'Konfirmasi pembayaran ini sudah diproses sebelumnya.',
+            ]);
+        }
+
+        $order = Order::findOrFail($conf->order_id);
+
+        $payment = DB::transaction(function () use ($conf, $order, $request) {
+            $locked = PaymentConfirmation::whereKey($conf->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'pending') {
+                throw ValidationException::withMessages(['payment' => 'Konfirmasi ini sudah diproses.']);
+            }
+
+            $payment = $this->payments->record($order, [
+                'type'        => $locked->type,
+                'amount'      => (int) $locked->amount,
+                'received_at' => $locked->created_at->toDateString(),
+                'method'      => 'qris',
+            ], $request->user(), null, $locked->proof_path);
+
+            $locked->update([
+                'status'      => 'approved',
+                'payment_id'  => $payment->id,
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+            ]);
+
+            AuditLogger::log('payment_confirmation.approved', $locked, ['status' => 'pending'], [
+                'status' => 'approved', 'payment_id' => $payment->id,
+            ], $request->user()->id);
+
+            return $payment;
+        });
+
+        return redirect()->route('orders.show', $order->id)->with(
+            'status',
+            'Konfirmasi QRIS (' . PaymentService::TYPES[$payment->type] . ' Rp' . number_format($payment->amount, 0, ',', '.') . ') disetujui dan dicatat ke kas.'
+        );
+    }
+
+    public function rejectConfirmation(Request $request, int $confirmation): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
+        $conf = PaymentConfirmation::findOrFail($confirmation);
+
+        $data = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:255'],
+        ], [
+            'rejection_reason.required' => 'Alasan penolakan wajib diisi agar pelanggan tahu perbaikannya.',
+        ]);
+
+        if ($conf->status !== 'pending') {
+            return redirect()->route('orders.show', $conf->order_id)->withErrors([
+                'payment' => 'Konfirmasi pembayaran ini sudah diproses sebelumnya.',
+            ]);
+        }
+
+        $conf->update([
+            'status'           => 'rejected',
+            'rejection_reason' => $data['rejection_reason'],
+            'reviewed_by'      => $request->user()->id,
+            'reviewed_at'      => now(),
+        ]);
+
+        AuditLogger::log('payment_confirmation.rejected', $conf, ['status' => 'pending'], [
+            'status' => 'rejected', 'reason' => $data['rejection_reason'],
+        ], $request->user()->id);
+
+        return redirect()->route('orders.show', $conf->order_id)->with('status', 'Konfirmasi pembayaran ditolak. Pelanggan dapat mengirim ulang bukti yang benar.');
+    }
+
+    public function confirmationProof(Request $request, int $confirmation): StreamedResponse
+    {
+        abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
+        $conf = PaymentConfirmation::findOrFail($confirmation);
+        abort_unless($conf->proof_path && Storage::disk('local')->exists($conf->proof_path), 404);
+
+        return Storage::disk('local')->response($conf->proof_path, null, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function reverse(Request $request, int $payment): RedirectResponse

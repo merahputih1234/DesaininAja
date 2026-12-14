@@ -22,7 +22,7 @@ trait BuildsOrders
 
     private function admin(): static
     {
-        return $this->as('fakhriza@desaininaja.test');
+        return $this->as('fakhriza@desaininaja.com');
     }
 
     private function posterId(): int

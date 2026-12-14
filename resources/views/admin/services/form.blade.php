@@ -12,12 +12,12 @@
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
             <label for="price_min" class="label">Harga minimal (Rp)</label>
-            <input id="price_min" name="price_min" type="number" min="0" step="1000" value="{{ old('price_min', $service->price_min) }}" required class="field tabular-nums">
+            <input id="price_min" name="price_min" type="number" min="0" step="1" value="{{ old('price_min', $service->price_min) }}" required class="field tabular-nums">
             @error('price_min')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
         <div>
             <label for="price_max" class="label">Harga maksimal (Rp) <span class="font-normal text-navy-500">(kosong = sama dengan minimal)</span></label>
-            <input id="price_max" name="price_max" type="number" min="0" step="1000" value="{{ old('price_max', $service->price_max) }}" class="field tabular-nums">
+            <input id="price_max" name="price_max" type="number" min="0" step="1" value="{{ old('price_max', $service->price_max) }}" class="field tabular-nums">
             @error('price_max')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
     </div>

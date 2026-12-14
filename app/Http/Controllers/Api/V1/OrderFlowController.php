@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\PaymentConfirmation;
 use App\Models\User;
+use App\Services\AdminNotificationService;
 use App\Services\AuditLogger;
 use App\Services\OrderService;
 use App\Services\PaymentService;
@@ -12,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -57,6 +60,11 @@ class OrderFlowController extends Controller
         $finance = $user->hasRole('admin', 'bendahara');
         $paid = $finance ? $this->payments->paidAmount($o->id) : 0;
 
+        if ($finance && empty($o->public_token)) {
+            $o->public_token = Str::random(32);
+            $o->saveQuietly();
+        }
+
         return response()->json([
             'order'        => $this->header($o, $user),
             'revisions'    => DB::table('order_revisions')->where('order_id', $o->id)->orderBy('number')
@@ -67,13 +75,33 @@ class OrderFlowController extends Controller
             'upload_types' => $this->uploadTypes($user, $o),
             // Informasi pembayaran TIDAK PERNAH dikirim ke karyawan.
             'payments'     => $finance ? [
-                'total' => (int) $o->total_price, 'paid' => $paid, 'remaining' => max(0, (int) $o->total_price - $paid),
+                'total' => (int) $o->total_price,
+                'paid' => $paid,
+                'remaining' => max(0, (int) $o->total_price - $paid),
+                'dp_amount' => $o->effectiveDpAmount(),
+                'public_payment_url' => $o->public_token ? route('public.order.token', $o->public_token) : null,
                 'can_record' => $o->status !== 'dibatalkan' && (int) $o->total_price > $paid,
                 'can_reverse' => $user->hasRole('admin'),
                 'items' => DB::table('payments')->where('order_id', $o->id)->orderBy('id')
                     ->get(['id', 'type', 'amount', 'received_at', 'method', 'status', 'proof_path'])
                     ->map(fn ($p) => ['id' => $p->id, 'type' => $p->type, 'amount' => (int) $p->amount, 'received_at' => $p->received_at,
                         'method' => $p->method, 'status' => $p->status, 'has_proof' => (bool) $p->proof_path]),
+                'confirmations' => PaymentConfirmation::where('order_id', $o->id)
+                    ->with('reviewer:id,name')
+                    ->orderByDesc('id')
+                    ->get()
+                    ->map(fn (PaymentConfirmation $c) => [
+                        'id' => $c->id,
+                        'type' => $c->type,
+                        'amount' => (int) $c->amount,
+                        'status' => $c->status,
+                        'payer_name' => $c->payer_name,
+                        'payer_note' => $c->payer_note,
+                        'rejection_reason' => $c->rejection_reason,
+                        'created_at' => $c->created_at?->toIso8601String(),
+                        'has_proof' => (bool) $c->proof_path,
+                        'reviewed_by' => $c->reviewer?->name,
+                    ])->values(),
             ] : null,
         ]);
     }
@@ -112,6 +140,7 @@ class OrderFlowController extends Controller
             'mime' => $file->getMimeType(), 'size' => $file->getSize(), 'created_at' => now(), 'updated_at' => now(),
         ]);
         AuditLogger::log('order_file.uploaded', $o, null, ['file_id' => $id, 'type' => $data['type'], 'via' => 'api'], $user->id);
+        AdminNotificationService::fileUploaded($o, $data['type'], $file->getClientOriginalName(), $user);
 
         return response()->json(['file' => ['id' => $id, 'type' => $data['type'], 'name' => basename($file->getClientOriginalName()), 'size' => $file->getSize()]], 201);
     }

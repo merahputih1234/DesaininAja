@@ -32,7 +32,7 @@ class FinanceWebTest extends TestCase
     public function test_bendahara_expense_is_approved_at_once_and_reduces_cash_and_profit(): void
     {
         $before = $this->summary();
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense())->assertSessionHasNoErrors();
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense())->assertSessionHasNoErrors();
 
         $txn = FinancialTransaction::latest('id')->firstOrFail();
         $this->assertSame('approved', $txn->status);
@@ -40,24 +40,24 @@ class FinanceWebTest extends TestCase
         $this->assertSame($before['expense'] + 25000, $after['expense']);
         $this->assertSame($before['cash'] - 25000, $after['cash']);
         $this->assertSame($before['profit'] - 25000, $after['profit']);
-        $this->as('ifan@desaininaja.test')->get('/keuangan')->assertOk()->assertSee($txn->txn_no)->assertSee('Rp25.000');
+        $this->as('ifan@desaininaja.com')->get('/keuangan')->assertOk()->assertSee($txn->txn_no)->assertSee('Rp25.000');
     }
 
     public function test_karyawan_submission_waits_for_admin_and_never_sees_the_ledger(): void
     {
         $before = $this->summary();
-        $this->as('fadila@desaininaja.test')->post('/keuangan/catat', $this->expense())->assertRedirect('/pengajuan');
+        $this->as('fadila@desaininaja.com')->post('/keuangan/catat', $this->expense())->assertRedirect('/pengajuan');
 
         $txn = FinancialTransaction::latest('id')->firstOrFail();
         $this->assertSame('pending', $txn->status);
         $this->assertSame($before, $this->summary()); // belum memengaruhi kas
 
-        $this->as('fadila@desaininaja.test')->get('/pengajuan')->assertOk()->assertSee($txn->txn_no)->assertSee('Menunggu admin');
-        $this->as('fadila@desaininaja.test')->get('/keuangan')->assertForbidden();
-        $this->as('fadila@desaininaja.test')->post("/keuangan/{$txn->id}/setujui")->assertForbidden();
-        $this->as('della@desaininaja.test')->get('/pengajuan')->assertOk()->assertDontSee($txn->txn_no); // hanya milik sendiri
+        $this->as('fadila@desaininaja.com')->get('/pengajuan')->assertOk()->assertSee($txn->txn_no)->assertSee('Menunggu admin');
+        $this->as('fadila@desaininaja.com')->get('/keuangan')->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post("/keuangan/{$txn->id}/setujui")->assertForbidden();
+        $this->as('della@desaininaja.com')->get('/pengajuan')->assertOk()->assertDontSee($txn->txn_no); // hanya milik sendiri
 
-        $this->as('ifan@desaininaja.test')->post("/keuangan/{$txn->id}/setujui")->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post("/keuangan/{$txn->id}/setujui")->assertForbidden();
         $this->admin()->post("/keuangan/{$txn->id}/setujui")->assertSessionHasNoErrors();
         $this->assertSame($before['cash'] - 25000, $this->summary()['cash']);
         $this->admin()->post("/keuangan/{$txn->id}/setujui")->assertSessionHasErrors('transaction'); // tidak bisa dua kali
@@ -66,7 +66,7 @@ class FinanceWebTest extends TestCase
     public function test_rejected_submission_never_counts(): void
     {
         $before = $this->summary();
-        $this->as('della@desaininaja.test')->post('/keuangan/catat', $this->expense());
+        $this->as('della@desaininaja.com')->post('/keuangan/catat', $this->expense());
         $txn = FinancialTransaction::latest('id')->firstOrFail();
 
         $this->admin()->post("/keuangan/{$txn->id}/tolak")->assertSessionHasNoErrors();
@@ -77,8 +77,8 @@ class FinanceWebTest extends TestCase
     public function test_only_admin_can_record_capital_and_withdrawal_and_neither_is_revenue_or_expense(): void
     {
         $before = $this->summary();
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense(['category' => 'capital_in', 'expense_category_id' => null]))->assertForbidden();
-        $this->as('fadila@desaininaja.test')->post('/keuangan/catat', $this->expense(['category' => 'owner_withdrawal', 'expense_category_id' => null]))->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense(['category' => 'capital_in', 'expense_category_id' => null]))->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post('/keuangan/catat', $this->expense(['category' => 'owner_withdrawal', 'expense_category_id' => null]))->assertForbidden();
 
         $this->admin()->post('/keuangan/catat', $this->expense(['category' => 'capital_in', 'expense_category_id' => null, 'amount' => 50000, 'description' => 'Tambahan modal']))->assertSessionHasNoErrors();
         $after = $this->summary();
@@ -90,23 +90,23 @@ class FinanceWebTest extends TestCase
     public function test_double_submit_records_once_and_validation_works(): void
     {
         $payload = $this->expense();
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $payload);
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $payload);
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $payload);
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $payload);
         $this->assertSame(1, FinancialTransaction::where('description', 'Kuota internet')->count());
 
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense(['transaction_date' => now()->addDay()->toDateString()]))->assertSessionHasErrors('transaction_date');
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense(['expense_category_id' => null]))->assertSessionHasErrors('expense_category_id');
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense(['description' => '']))->assertSessionHasErrors('description');
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense(['amount' => 0]))->assertSessionHasErrors('amount');
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense(['transaction_date' => now()->addDay()->toDateString()]))->assertSessionHasErrors('transaction_date');
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense(['expense_category_id' => null]))->assertSessionHasErrors('expense_category_id');
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense(['description' => '']))->assertSessionHasErrors('description');
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense(['amount' => 0]))->assertSessionHasErrors('amount');
     }
 
     public function test_only_admin_can_reverse_an_expense_and_the_original_row_stays(): void
     {
         $before = $this->summary();
-        $this->as('ifan@desaininaja.test')->post('/keuangan/catat', $this->expense());
+        $this->as('ifan@desaininaja.com')->post('/keuangan/catat', $this->expense());
         $txn = FinancialTransaction::latest('id')->firstOrFail();
 
-        $this->as('ifan@desaininaja.test')->post("/keuangan/{$txn->id}/balik", ['reason' => 'salah'])->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post("/keuangan/{$txn->id}/balik", ['reason' => 'salah'])->assertForbidden();
         $this->admin()->post("/keuangan/{$txn->id}/balik", [])->assertSessionHasErrors('reason');
         $this->admin()->post("/keuangan/{$txn->id}/balik", ['reason' => 'Salah catat'])->assertSessionHasNoErrors();
 
@@ -118,13 +118,13 @@ class FinanceWebTest extends TestCase
     public function test_expense_proof_visibility(): void
     {
         Storage::fake('local');
-        $this->as('fadila@desaininaja.test')->post('/keuangan/catat', $this->expense(['proof' => UploadedFile::fake()->image('nota.jpg', 300, 300)]))->assertSessionHasNoErrors();
+        $this->as('fadila@desaininaja.com')->post('/keuangan/catat', $this->expense(['proof' => UploadedFile::fake()->image('nota.jpg', 300, 300)]))->assertSessionHasNoErrors();
         $txn = FinancialTransaction::latest('id')->firstOrFail();
         Storage::disk('local')->assertExists($txn->proof_path);
 
-        $this->as('fadila@desaininaja.test')->get("/bukti/transaksi/{$txn->id}")->assertOk();   // pembuat
-        $this->as('ifan@desaininaja.test')->get("/bukti/transaksi/{$txn->id}")->assertOk();     // bendahara
+        $this->as('fadila@desaininaja.com')->get("/bukti/transaksi/{$txn->id}")->assertOk();   // pembuat
+        $this->as('ifan@desaininaja.com')->get("/bukti/transaksi/{$txn->id}")->assertOk();     // bendahara
         $this->admin()->get("/bukti/transaksi/{$txn->id}")->assertOk();
-        $this->as('della@desaininaja.test')->get("/bukti/transaksi/{$txn->id}")->assertForbidden(); // karyawan lain
+        $this->as('della@desaininaja.com')->get("/bukti/transaksi/{$txn->id}")->assertForbidden(); // karyawan lain
     }
 }

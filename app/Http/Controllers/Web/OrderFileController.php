@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\AdminNotificationService;
 use App\Services\AuditLogger;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,7 @@ class OrderFileController extends Controller
             'mime' => $file->getMimeType(), 'size' => $file->getSize(), 'created_at' => now(), 'updated_at' => now(),
         ]);
         AuditLogger::log('order_file.uploaded', $order, null, ['file_id' => $id, 'type' => $data['type'], 'name' => $file->getClientOriginalName()], $user->id);
+        AdminNotificationService::fileUploaded($order, $data['type'], $file->getClientOriginalName(), $user);
 
         return redirect()->route('orders.show', $order->id)->with('status', 'Berkas diunggah.');
     }

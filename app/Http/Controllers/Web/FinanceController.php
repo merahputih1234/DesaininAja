@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\FinancialTransaction;
 use App\Models\Payment;
+use App\Services\FinanceExcelExportService;
 use App\Services\LedgerService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -26,11 +28,16 @@ class FinanceController extends Controller
         abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
     }
 
-    /** Buku kas dan ringkasan: admin dan bendahara. */
-    public function index(Request $request): View
+    /** Buku kas dan ringkasan (semua / bulanan / tahunan): admin dan bendahara. */
+    public function index(Request $request, FinanceExcelExportService $exporter): View
     {
         $this->financeOnly($request);
         $status = $request->query('status');
+        $period = $request->query('period', 'all');
+        $month = $request->filled('month') ? (int) $request->query('month') : null;
+        $year = $request->filled('year') ? (int) $request->query('year') : null;
+
+        $meta = $exporter->resolvePeriod(is_string($period) ? $period : 'all', $month, $year);
 
         $rows = DB::table('financial_transactions as f')
             ->join('transaction_categories as c', 'c.id', '=', 'f.category_id')
@@ -38,17 +45,57 @@ class FinanceController extends Controller
             ->leftJoin('orders as o', 'o.id', '=', 'f.order_id')
             ->leftJoin('users as u', 'u.id', '=', 'f.created_by')
             ->when(in_array($status, ['pending', 'approved', 'rejected'], true), fn ($q) => $q->where('f.status', $status))
+            ->when($meta['from'], fn ($q, $v) => $q->whereDate('f.transaction_date', '>=', $v))
+            ->when($meta['to'], fn ($q, $v) => $q->whereDate('f.transaction_date', '<=', $v))
             ->orderByRaw('f.transaction_date IS NULL')->orderByDesc('f.transaction_date')->orderByDesc('f.id')
             ->select('f.*', 'c.name as category_name', 'e.name as expense_name', 'o.order_no', 'u.name as creator_name')
             ->paginate(25)->withQueryString();
 
+        $years = DB::table('financial_transactions')
+            ->whereNotNull('transaction_date')
+            ->pluck('transaction_date')
+            ->map(fn ($d) => (int) substr((string) $d, 0, 4))
+            ->push((int) now()->year)
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+
         return view('finance.index', [
-            'summary'  => $this->ledger->summary(),
-            'rows'     => $rows,
-            'reversed' => DB::table('financial_transactions')->whereNotNull('reverses_id')->pluck('reverses_id')->flip(),
-            'pending'  => FinancialTransaction::where('status', 'pending')->count(),
-            'status'   => $status,
-            'isAdmin'  => $request->user()->hasRole('admin'),
+            'summary'        => $this->ledger->summary($meta['from'], $meta['to']),
+            'rows'           => $rows,
+            'reversed'       => DB::table('financial_transactions')->whereNotNull('reverses_id')->pluck('reverses_id')->flip(),
+            'pending'        => FinancialTransaction::where('status', 'pending')->count(),
+            'status'         => $status,
+            'period'         => $meta['period'],
+            'month'          => $meta['month'],
+            'year'           => $meta['year'],
+            'periodLabel'    => $meta['label'],
+            'availableYears' => $years,
+            'isAdmin'        => $request->user()->hasRole('admin'),
+        ]);
+    }
+
+    /** Export laporan keuangan (semua / bulanan / tahunan) ke Excel (.xlsx). */
+    public function export(Request $request, FinanceExcelExportService $exporter): Response
+    {
+        $this->financeOnly($request);
+        $data = $request->validate([
+            'period' => ['nullable', Rule::in(['all', 'monthly', 'yearly'])],
+            'month'  => ['nullable', 'integer', 'min:1', 'max:12'],
+            'year'   => ['nullable', 'integer', 'min:2020', 'max:2100'],
+        ]);
+
+        $file = $exporter->generate(
+            $data['period'] ?? 'all',
+            isset($data['month']) ? (int) $data['month'] : null,
+            isset($data['year']) ? (int) $data['year'] : null,
+        );
+
+        return response($file['content'], 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $file['filename'] . '"',
+            'Cache-Control'       => 'no-store, no-cache',
         ]);
     }
 

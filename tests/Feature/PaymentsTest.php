@@ -75,18 +75,18 @@ class PaymentsTest extends TestCase
 
     public function test_roles_for_recording_and_reversing(): void
     {
-        $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.test')->employee->id]);
+        $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.com')->employee->id]);
         $this->app['auth']->forgetGuards();   // lepas sesi admin dari createOrder
         $this->post("/pesanan/{$order->id}/pembayaran", $this->payload())->assertRedirect(); // tamu
-        $this->as('fadila@desaininaja.test')->post("/pesanan/{$order->id}/pembayaran", $this->payload())->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post("/pesanan/{$order->id}/pembayaran", $this->payload())->assertForbidden();
         $this->assertSame(0, DB::table('payments')->where('order_id', $order->id)->count());
 
-        $this->as('ifan@desaininaja.test')->post("/pesanan/{$order->id}/pembayaran", $this->payload())->assertSessionHasNoErrors();
+        $this->as('ifan@desaininaja.com')->post("/pesanan/{$order->id}/pembayaran", $this->payload())->assertSessionHasNoErrors();
         $payment = DB::table('payments')->where('order_id', $order->id)->sole();
-        $this->assertSame($this->user('ifan@desaininaja.test')->id, (int) $payment->verified_by);
+        $this->assertSame($this->user('ifan@desaininaja.com')->id, (int) $payment->verified_by);
 
-        $this->as('ifan@desaininaja.test')->post("/pembayaran/{$payment->id}/balik", ['reason' => 'salah'])->assertForbidden();
-        $this->as('fadila@desaininaja.test')->post("/pembayaran/{$payment->id}/balik", ['reason' => 'salah'])->assertForbidden();
+        $this->as('ifan@desaininaja.com')->post("/pembayaran/{$payment->id}/balik", ['reason' => 'salah'])->assertForbidden();
+        $this->as('fadila@desaininaja.com')->post("/pembayaran/{$payment->id}/balik", ['reason' => 'salah'])->assertForbidden();
     }
 
     public function test_reverse_restores_totals_and_allows_recording_again(): void
@@ -148,7 +148,7 @@ class PaymentsTest extends TestCase
     {
         Storage::fake('local');
         Storage::fake('public');
-        $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.test')->employee->id]);
+        $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.com')->employee->id]);
 
         $this->admin()->post("/pesanan/{$order->id}/pembayaran", $this->payload(['proof' => UploadedFile::fake()->create('x.exe', 10, 'application/x-msdownload')]))->assertSessionHasErrors('proof');
         $this->admin()->post("/pesanan/{$order->id}/pembayaran", $this->payload(['proof' => UploadedFile::fake()->create('besar.pdf', 6000, 'application/pdf')]))->assertSessionHasErrors('proof');
@@ -161,16 +161,16 @@ class PaymentsTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
 
         $this->admin()->get("/bukti/pembayaran/{$payment->id}")->assertOk();
-        $this->as('ifan@desaininaja.test')->get("/bukti/pembayaran/{$payment->id}")->assertOk();
-        $this->as('fadila@desaininaja.test')->get("/bukti/pembayaran/{$payment->id}")->assertForbidden();
+        $this->as('ifan@desaininaja.com')->get("/bukti/pembayaran/{$payment->id}")->assertOk();
+        $this->as('fadila@desaininaja.com')->get("/bukti/pembayaran/{$payment->id}")->assertForbidden();
     }
 
     public function test_designer_never_sees_payment_information(): void
     {
-        $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.test')->employee->id]);
+        $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.com')->employee->id]);
         $this->flushSession(); 
 
-        $this->as('fadila@desaininaja.test')->get("/pesanan/{$order->id}")->assertOk()
+        $this->as('fadila@desaininaja.com')->get("/pesanan/{$order->id}")->assertOk()
             ->assertDontSee('Pembayaran')->assertDontSee('Rp20.000')->assertDontSee('Catat pembayaran');
     }
 }

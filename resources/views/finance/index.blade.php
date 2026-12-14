@@ -3,7 +3,64 @@
 @section('title', 'Keuangan')
 @section('heading', 'Keuangan')
 @section('content')
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+@php
+    $monthNames = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+        7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+    $periodQuery = array_filter([
+        'period' => $period !== 'all' ? $period : null,
+        'month'  => $period === 'monthly' ? $month : null,
+        'year'   => $period !== 'all' ? $year : null,
+    ]);
+    $exportUrl = route('finance.export', ['period' => $period, 'month' => $month, 'year' => $year]);
+@endphp
+
+<div class="rounded-xl border border-navy-100 bg-white p-4">
+    <form method="GET" action="{{ route('finance.index') }}" class="flex flex-wrap items-end gap-3">
+        @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+        <div>
+            <label for="period" class="block text-xs font-medium text-navy-600">Periode laporan</label>
+            <select id="period" name="period" class="field mt-1" onchange="this.form.submit()">
+                <option value="all" @selected($period === 'all')>Semua periode</option>
+                <option value="monthly" @selected($period === 'monthly')>Bulanan</option>
+                <option value="yearly" @selected($period === 'yearly')>Tahunan</option>
+            </select>
+        </div>
+        @if ($period === 'monthly')
+            <div>
+                <label for="month" class="block text-xs font-medium text-navy-600">Bulan</label>
+                <select id="month" name="month" class="field mt-1">
+                    @foreach ($monthNames as $mNum => $mLabel)
+                        <option value="{{ $mNum }}" @selected($month === $mNum)>{{ $mLabel }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+        @if ($period !== 'all')
+            <div>
+                <label for="year" class="block text-xs font-medium text-navy-600">Tahun</label>
+                <select id="year" name="year" class="field mt-1">
+                    @foreach ($availableYears as $yOpt)
+                        <option value="{{ $yOpt }}" @selected($year === $yOpt)>{{ $yOpt }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="btn-secondary py-2.5">Tampilkan</button>
+        @endif
+        <a href="{{ $exportUrl }}" class="btn-primary ml-auto inline-flex items-center gap-2">
+            Export Excel (.xlsx)
+        </a>
+    </form>
+    <p class="mt-2 text-xs text-navy-500">
+        Menampilkan: <span class="font-semibold text-navy-800">{{ $periodLabel }}</span>
+        @if (($summary['undated_rows_excluded'] ?? 0) > 0)
+            · {{ $summary['undated_rows_excluded'] }} transaksi historis tanpa tanggal tidak masuk filter periode ini.
+        @endif
+    </p>
+</div>
+
+<div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ([['Pendapatan', $summary['revenue'], 'text-emerald-700'], ['Pengeluaran', $summary['expense'], 'text-rose-700'], ['Laba bersih', $summary['profit'], 'text-navy-900'], ['Saldo kas', $summary['cash'], 'text-navy-900']] as [$label, $value, $color])
         <div class="rounded-xl border border-navy-100 bg-white p-5">
             <p class="text-sm text-navy-500">{{ $label }}</p>
@@ -14,10 +71,10 @@
 <p class="mt-2 text-xs text-navy-500">Angka dihitung dari buku kas yang sudah disetujui. Modal dan penarikan pemilik tidak masuk pendapatan atau pengeluaran.</p>
 
 <div class="mt-6 flex flex-wrap items-center gap-2 text-sm">
-    <a href="{{ route('finance.index') }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => ! $status, 'border-navy-100 bg-white' => $status])>Semua</a>
-    <a href="{{ route('finance.index', ['status' => 'pending']) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => $status === 'pending', 'border-navy-100 bg-white' => $status !== 'pending'])>Menunggu persetujuan ({{ $pending }})</a>
-    <a href="{{ route('finance.index', ['status' => 'approved']) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => $status === 'approved', 'border-navy-100 bg-white' => $status !== 'approved'])>Disetujui</a>
-    <a href="{{ route('finance.index', ['status' => 'rejected']) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => $status === 'rejected', 'border-navy-100 bg-white' => $status !== 'rejected'])>Ditolak</a>
+    <a href="{{ route('finance.index', $periodQuery) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => ! $status, 'border-navy-100 bg-white' => $status])>Semua</a>
+    <a href="{{ route('finance.index', ['status' => 'pending'] + $periodQuery) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => $status === 'pending', 'border-navy-100 bg-white' => $status !== 'pending'])>Menunggu persetujuan ({{ $pending }})</a>
+    <a href="{{ route('finance.index', ['status' => 'approved'] + $periodQuery) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => $status === 'approved', 'border-navy-100 bg-white' => $status !== 'approved'])>Disetujui</a>
+    <a href="{{ route('finance.index', ['status' => 'rejected'] + $periodQuery) }}" @class(['rounded-full border px-3 py-1', 'border-navy-900 bg-navy-900 text-white' => $status === 'rejected', 'border-navy-100 bg-white' => $status !== 'rejected'])>Ditolak</a>
     <a href="{{ route('finance.create') }}" class="btn-primary ml-auto">{{ $isAdmin ? 'Catat transaksi' : 'Catat pengeluaran' }}</a>
 </div>
 @error('transaction')<p class="mt-3 text-sm text-rose-700" role="alert">{{ $message }}</p>@enderror

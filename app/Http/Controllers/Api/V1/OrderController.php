@@ -15,10 +15,20 @@ class OrderController extends Controller
     {
         Gate::authorize('viewAny', Order::class);
         $user = $request->user();
+        $canSeeFinance = $user->hasRole('admin', 'bendahara');
+        $status = $request->query('status');
+        $search = trim((string) $request->query('q', ''));
+        $qrisPending = $canSeeFinance && $request->query('qris') === 'pending';
 
         return Order::query()
             ->with(['customer:id,name', 'designer.user:id,name'])
             ->visibleTo($user)
+            ->when($canSeeFinance, fn ($q) => $q->withCount(['paymentConfirmations as pending_qris_count' => fn ($pc) => $pc->where('status', 'pending')]))
+            ->when(is_string($status) && $status !== '', fn ($q) => $q->where('status', $status))
+            ->when($qrisPending, fn ($q) => $q->whereHas('paymentConfirmations', fn ($pc) => $pc->where('status', 'pending')))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->whereLike('order_no', "%{$search}%")
+                ->orWhereHas('customer', fn ($c) => $c->whereLike('name', "%{$search}%"))))
             ->latest('ordered_at')->latest('id')
             ->paginate(20)
             ->through(fn (Order $o) => self::present($o, $user));
@@ -50,6 +60,7 @@ class OrderController extends Controller
         // Karyawan tidak boleh melihat data keuangan, termasuk harga pesanan.
         if ($user->hasRole('admin', 'bendahara')) {
             $row['total_price'] = $o->total_price;
+            $row['pending_qris_count'] = (int) ($o->pending_qris_count ?? 0);
         }
 
         return $row;

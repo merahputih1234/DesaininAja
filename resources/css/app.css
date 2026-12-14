@@ -7,6 +7,7 @@
 
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-figtree: 'Figtree', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
 
     --color-navy-950: #081329;
@@ -16,21 +17,218 @@
     --color-navy-500: #4a5f8f;
     --color-navy-100: #e3e9f4;
     --color-navy-50: #f3f6fb;
+
+    --color-ink: #0a1230;
+    --color-cobalt: #2338d8;
+    --color-sun: #ffd43b;
+    --color-aqua: #19c6e6;
+    --color-coral: #ff6b57;
+    --color-mist: #eef1fb;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 @layer components {
     .btn-primary {
-        @apply inline-flex items-center justify-center rounded-lg bg-cyan-500 px-5 py-3 text-sm font-semibold text-navy-950 transition-colors hover:bg-cyan-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500;
+        @apply inline-flex items-center justify-center rounded-lg bg-cyan-500 px-5 py-3 text-sm font-semibold text-navy-950 transition-all duration-200 hover:-translate-y-0.5 hover:bg-cyan-400 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500;
     }
     .btn-secondary {
-        @apply inline-flex items-center justify-center rounded-lg border border-navy-100 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition-colors hover:border-navy-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500;
+        @apply inline-flex items-center justify-center rounded-lg border border-navy-100 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition-all duration-200 hover:-translate-y-0.5 hover:border-navy-500 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500;
+    }
+    .pub-wrap {
+        @apply mx-auto w-full max-w-[1140px] px-6;
+    }
+    .pub-btn {
+        @apply inline-flex min-h-[48px] items-center justify-center rounded-full px-6 text-sm font-semibold transition-all duration-300 ease-out hover:-translate-y-0.5 hover:opacity-95 hover:shadow-[0_10px_24px_rgba(10,18,48,0.18)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt;
+    }
+    .pub-card-hover {
+        @apply transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_18px_36px_rgba(10,18,48,0.12)];
     }
     .field {
-        @apply mt-1 block w-full rounded-lg border border-navy-100 bg-white px-3 py-2.5 text-sm text-navy-900 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30;
+        @apply mt-1 block w-full rounded-lg border border-navy-100 bg-white px-3 py-2.5 text-sm text-navy-900 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30;
     }
     .label { @apply block text-sm font-medium text-navy-900; }
 }
 
+/* Keyframes untuk animasi website */
+@keyframes da-hero-in {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes da-float-a {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(-7deg);
+    }
+    50% {
+        transform: translate3d(0, -12px, 0) rotate(-5.5deg);
+    }
+}
+
+@keyframes da-float-b {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(6deg);
+    }
+    50% {
+        transform: translate3d(0, -10px, 0) rotate(7.5deg);
+    }
+}
+
+@keyframes da-float-c {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) rotate(-3deg);
+    }
+    50% {
+        transform: translate3d(0, -9px, 0) rotate(-1.5deg);
+    }
+}
+
+@keyframes da-float-soft {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes da-blob-drift {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(-10px, 12px, 0) scale(1.06);
+    }
+}
+
+.anim-hero-1 {
+    animation: da-hero-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-hero-2 {
+    animation: da-hero-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.anim-hero-3 {
+    animation: da-hero-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.anim-float-card-1 {
+    animation: da-float-a 5.6s ease-in-out infinite;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    will-change: transform;
+}
+
+.anim-float-card-2 {
+    animation: da-float-b 6.4s ease-in-out 0.6s infinite;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    will-change: transform;
+}
+
+.anim-float-card-3 {
+    animation: da-float-c 5.2s ease-in-out 1.1s infinite;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    will-change: transform;
+}
+
+.anim-float-card-1:hover,
+.anim-float-card-2:hover,
+.anim-float-card-3:hover {
+    animation-play-state: paused;
+    transform: translateY(-10px) scale(1.03) rotate(0deg);
+    z-index: 20;
+    box-shadow: 0 26px 52px rgba(5, 10, 50, 0.45);
+}
+
+.anim-float-soft {
+    animation: da-float-soft 4.8s ease-in-out infinite;
+}
+
+.anim-float-soft-delay {
+    animation: da-float-soft 5.4s ease-in-out 0.9s infinite;
+}
+
+.anim-blob {
+    animation: da-blob-drift 9s ease-in-out infinite;
+}
+
+/* Scroll reveal (progressive enhancement: hanya tersembunyi bila JS aktif) */
+.js-anim [data-reveal] {
+    opacity: 0;
+    transform: translateY(26px);
+    transition:
+        opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.js-anim [data-reveal="scale"] {
+    transform: translateY(16px) scale(0.95);
+}
+
+.js-anim [data-reveal="left"] {
+    transform: translateX(-28px);
+}
+
+.js-anim [data-reveal="right"] {
+    transform: translateX(28px);
+}
+
+.js-anim [data-reveal].is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Garis progress scroll di bagian atas web publik */
+.scroll-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #ffd43b, #19c6e6, #ff6b57);
+    z-index: 60;
+    pointer-events: none;
+    transition: transform 0.08s linear;
+}
+
+/* Garis bawah animasi pada menu navigasi */
+.nav-link-anim {
+    position: relative;
+}
+
+.nav-link-anim::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    width: 100%;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link-anim:hover::after,
+.nav-link-anim[aria-current="page"]::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+}
+
 @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
     *, *::before, *::after { transition: none !important; animation: none !important; }
+    .js-anim [data-reveal] { opacity: 1 !important; transform: none !important; }
+    .scroll-progress-bar { display: none !important; }
 }
