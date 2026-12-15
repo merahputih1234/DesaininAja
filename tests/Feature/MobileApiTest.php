@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FinancialTransaction;
+use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class MobileApiTest extends TestCase
         return $this;
     }
 
-    private function orderFor(string $designerEmail, array $o = []): \App\Models\Order
+    private function orderFor(string $designerEmail, array $o = []): Order
     {
         $order = $this->createOrder(['designer_id' => $this->user($designerEmail)->employee->id, 'status' => 'menunggu_pengerjaan'] + $o);
         app('auth')->forgetGuards(); // lepaskan pengguna web dari createOrder
@@ -156,6 +157,7 @@ class MobileApiTest extends TestCase
 
     public function test_expense_over_api_by_role_with_idempotency(): void
     {
+        Storage::fake('local');
         $before = $this->summary();
         $body = ['category' => 'expense', 'transaction_date' => now()->toDateString(), 'amount' => 25000,
             'expense_category_id' => DB::table('expense_categories')->value('id'), 'description' => 'Kuota internet'];
@@ -166,7 +168,10 @@ class MobileApiTest extends TestCase
         $this->assertSame(1, FinancialTransaction::where('description', 'Kuota internet')->count());
         $this->assertSame($before['cash'] - 25000, $this->summary()['cash']);
 
-        $this->api('fadila@desaininaja.com')->postJson('/api/v1/finance/expenses', $body, ['Idempotency-Key' => 'k-2'])->assertCreated()->assertJsonPath('transaction.status', 'pending');
+        $this->api('fadila@desaininaja.com')->postJson('/api/v1/finance/expenses', $body, ['Idempotency-Key' => 'k-missing'])->assertStatus(422)->assertJsonValidationErrors('proof');
+        $this->api('fadila@desaininaja.com')->post('/api/v1/finance/expenses', $body + [
+            'proof' => UploadedFile::fake()->image('nota.jpg', 200, 200),
+        ], ['Accept' => 'application/json', 'Idempotency-Key' => 'k-2'])->assertCreated()->assertJsonPath('transaction.status', 'pending');
         $this->assertSame($before['cash'] - 25000, $this->summary()['cash']); // pengajuan belum memengaruhi kas
 
         $this->api('ifan@desaininaja.com')->postJson('/api/v1/finance/expenses', ['category' => 'capital_in', 'expense_category_id' => null] + $body)->assertForbidden();

@@ -2,7 +2,7 @@
 @section('title', 'Edit riwayat transaksi')
 @section('heading', 'Edit riwayat transaksi')
 @section('content')
-<form method="POST" action="{{ route('finance.update', $transaction) }}" class="max-w-2xl space-y-5 rounded-xl border border-navy-100 bg-white p-6">
+<form method="POST" enctype="multipart/form-data" action="{{ route('finance.update', $transaction) }}" class="max-w-2xl space-y-5 rounded-xl border border-navy-100 bg-white p-6">
     @csrf
     @method('PUT')
 
@@ -72,6 +72,13 @@
             <a href="{{ route('finance.proof', $transaction->id) }}" target="_blank" rel="noopener" class="text-cyan-700 underline">Lihat bukti</a>
         </p>
     @endif
+
+    <div>
+        <label for="proof" class="label">Bukti pembayaran/pengeluaran <span class="font-normal text-navy-500">(JPG, PNG, WEBP, atau PDF, maksimal 5 MB)</span></label>
+        <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="field">
+        <p class="mt-1 text-xs text-navy-500">Unggah file baru untuk mengganti bukti saat ini.</p>
+        @error('proof')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
+    </div>
 
     <div class="flex gap-3">
         <button type="submit" class="btn-primary">Simpan perubahan</button>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FinancialTransaction;
+use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -67,8 +68,12 @@ class FinanceWebTest extends TestCase
 
     public function test_karyawan_submission_waits_for_admin_and_never_sees_the_ledger(): void
     {
+        Storage::fake('local');
         $before = $this->summary();
-        $this->as('fadila@desaininaja.com')->post('/keuangan/catat', $this->expense())->assertRedirect('/pengajuan');
+        $this->as('fadila@desaininaja.com')->post('/keuangan/catat', $this->expense())->assertSessionHasErrors('proof');
+        $this->as('fadila@desaininaja.com')->post('/keuangan/catat', $this->expense([
+            'proof' => UploadedFile::fake()->image('nota.jpg', 300, 300),
+        ]))->assertRedirect('/pengajuan');
 
         $txn = FinancialTransaction::latest('id')->firstOrFail();
         $this->assertSame('pending', $txn->status);
@@ -88,7 +93,10 @@ class FinanceWebTest extends TestCase
     public function test_rejected_submission_never_counts(): void
     {
         $before = $this->summary();
-        $this->as('della@desaininaja.com')->post('/keuangan/catat', $this->expense());
+        Storage::fake('local');
+        $this->as('della@desaininaja.com')->post('/keuangan/catat', $this->expense([
+            'proof' => UploadedFile::fake()->image('nota.jpg', 300, 300),
+        ]));
         $txn = FinancialTransaction::latest('id')->firstOrFail();
 
         $this->admin()->post("/keuangan/{$txn->id}/tolak")->assertSessionHasNoErrors();
@@ -196,6 +204,61 @@ class FinanceWebTest extends TestCase
             'entity_type' => 'FinancialTransaction',
             'entity_id' => $txn->id,
         ]);
+    }
+
+    public function test_edit_historical_transaction_proof_syncs_with_linked_payment(): void
+    {
+        Storage::fake('local');
+        $order = $this->createOrder();
+        $admin = $this->user('fakhriza@desaininaja.com');
+        $oldProofPath = 'proofs/payments/bukti-lama.jpg';
+        Storage::disk('local')->put($oldProofPath, 'old proof');
+        $payment = Payment::create([
+            'order_id' => $order->id,
+            'type' => 'dp',
+            'amount' => 20000,
+            'received_at' => now()->toDateString(),
+            'method' => 'tunai',
+            'proof_path' => $oldProofPath,
+            'status' => 'verified',
+            'verified_by' => $admin->id,
+        ]);
+        $txn = FinancialTransaction::forceCreate([
+            'txn_no' => 'TRX-H-PAYMENT',
+            'transaction_date' => now()->toDateString(),
+            'date_verified' => true,
+            'category_id' => DB::table('transaction_categories')->where('code', 'income_dp')->value('id'),
+            'direction' => 'in',
+            'amount' => 20000,
+            'method' => 'tunai',
+            'description' => 'DP pesanan historis',
+            'order_id' => $order->id,
+            'payment_id' => $payment->id,
+            'proof_path' => $oldProofPath,
+            'status' => 'approved',
+            'source' => 'order',
+            'is_historical' => true,
+            'created_by' => $admin->id,
+            'approved_by' => $admin->id,
+            'approved_at' => now(),
+        ]);
+
+        $this->admin()->put("/keuangan/{$txn->id}", [
+            'category_id' => $txn->category_id,
+            'transaction_date' => $txn->transaction_date?->toDateString(),
+            'amount' => $txn->amount,
+            'expense_category_id' => null,
+            'method' => $txn->method,
+            'counterparty' => $txn->counterparty,
+            'description' => 'Bukti pembayaran diperbarui',
+            'proof' => UploadedFile::fake()->image('bukti-baru.png', 300, 300),
+        ])->assertRedirect('/keuangan')->assertSessionHasNoErrors();
+
+        $txn->refresh();
+        $payment->refresh();
+        $this->assertSame($txn->proof_path, $payment->proof_path);
+        Storage::disk('local')->assertExists($txn->proof_path);
+        Storage::disk('local')->assertMissing($oldProofPath);
     }
 
     public function test_historical_expense_update_requires_expense_category(): void

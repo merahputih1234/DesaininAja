@@ -48,8 +48,8 @@
         @error('description')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
     </div>
     <div>
-        <label for="proof" class="label">Bukti <span class="font-normal text-navy-500">(JPG, PNG, WEBP, atau PDF, maksimal 5 MB)</span></label>
-        <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="field">
+        <label for="proof" class="label">Bukti pengeluaran <span class="font-normal text-navy-500">({{ $isKaryawan ? 'wajib; ' : '' }}JPG, PNG, WEBP, atau PDF, maksimal 5 MB)</span></label>
+        <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" @required($isKaryawan) class="field">
         @error('proof')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
     </div>
     <div class="flex gap-3">

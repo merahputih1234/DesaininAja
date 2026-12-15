@@ -140,11 +140,12 @@ class FinanceController extends Controller
             'method' => ['nullable', Rule::in(array_keys(PaymentService::METHODS))],
             'counterparty' => ['nullable', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:500'],
-            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'proof' => [Rule::requiredIf($user->hasRole('karyawan') && $request->input('category') === 'expense'), 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             '_once' => ['required', 'string', 'max:64'],
         ], [
             'transaction_date.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
             'expense_category_id.required_if' => 'Pilih kategori pengeluaran.',
+            'proof.required' => 'Bukti pengeluaran wajib diunggah untuk pengajuan.',
             'proof.max' => 'Ukuran bukti maksimal 5 MB.',
             'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
         ]);
@@ -203,8 +204,11 @@ class FinanceController extends Controller
             'method' => ['nullable', Rule::in(array_keys(PaymentService::METHODS))],
             'counterparty' => ['nullable', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:500'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ], [
             'transaction_date.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
+            'proof.max' => 'Ukuran bukti maksimal 5 MB.',
+            'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
         ]);
 
         $category = TransactionCategory::findOrFail($data['category_id']);
@@ -214,27 +218,50 @@ class FinanceController extends Controller
 
         $before = $t->only([
             'transaction_date', 'category_id', 'direction', 'amount', 'method',
-            'counterparty', 'description', 'expense_category_id', 'date_verified',
+            'counterparty', 'description', 'expense_category_id', 'date_verified', 'proof_path',
         ]);
 
-        DB::transaction(function () use ($t, $data, $category, $before, $request) {
-            $t->forceFill([
-                'transaction_date' => $data['transaction_date'] ?: null,
-                'date_verified' => ! empty($data['transaction_date']),
-                'category_id' => $category->id,
-                'direction' => $category->default_direction,
-                'amount' => $data['amount'],
-                'method' => $data['method'] ?? null,
-                'counterparty' => $data['counterparty'] ?? null,
-                'description' => $data['description'],
-                'expense_category_id' => $category->code === 'expense' ? $data['expense_category_id'] : null,
-            ])->save();
+        $stored = $request->file('proof')?->store(
+            $t->payment_id ? 'proofs/payments' : ($category->code === 'expense' ? 'proofs/expenses' : 'proofs/transactions'),
+            'local'
+        );
 
-            AuditLogger::log('transaction.updated', $t, $before, $t->only([
-                'transaction_date', 'category_id', 'direction', 'amount', 'method',
-                'counterparty', 'description', 'expense_category_id', 'date_verified',
-            ]), $request->user()->id);
-        });
+        try {
+            DB::transaction(function () use ($t, $data, $category, $before, $request, $stored) {
+                $proofPath = $stored ?: $t->proof_path;
+
+                $t->forceFill([
+                    'transaction_date' => $data['transaction_date'] ?: null,
+                    'date_verified' => ! empty($data['transaction_date']),
+                    'category_id' => $category->id,
+                    'direction' => $category->default_direction,
+                    'amount' => $data['amount'],
+                    'method' => $data['method'] ?? null,
+                    'counterparty' => $data['counterparty'] ?? null,
+                    'description' => $data['description'],
+                    'expense_category_id' => $category->code === 'expense' ? $data['expense_category_id'] : null,
+                    'proof_path' => $proofPath,
+                ])->save();
+
+                if ($stored && $t->payment_id) {
+                    Payment::findOrFail($t->payment_id)->update(['proof_path' => $stored]);
+                }
+
+                AuditLogger::log('transaction.updated', $t, $before, $t->only([
+                    'transaction_date', 'category_id', 'direction', 'amount', 'method',
+                    'counterparty', 'description', 'expense_category_id', 'date_verified', 'proof_path',
+                ]), $request->user()->id);
+            });
+        } catch (\Throwable $e) {
+            if ($stored) {
+                Storage::disk('local')->delete($stored);
+            }
+            throw $e;
+        }
+
+        if ($stored && $before['proof_path'] && $before['proof_path'] !== $stored) {
+            Storage::disk('local')->delete($before['proof_path']);
+        }
 
         return redirect()->route('finance.index')->with('status', "Riwayat transaksi {$t->txn_no} diperbarui.");
     }

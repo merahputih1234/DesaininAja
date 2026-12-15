@@ -7,6 +7,7 @@ use App\Models\FinancialTransaction;
 use App\Services\LedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,15 +23,19 @@ class ExpenseController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'category'            => ['required', Rule::in(self::KINDS)],
-            'transaction_date'    => ['required', 'date', 'before_or_equal:today'],
-            'amount'              => ['required', 'integer', 'min:1', 'max:100000000'],
+            'category' => ['required', Rule::in(self::KINDS)],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
+            'amount' => ['required', 'integer', 'min:1', 'max:100000000'],
             'expense_category_id' => ['required_if:category,expense', 'nullable', 'integer', 'exists:expense_categories,id'],
-            'method'              => ['nullable', Rule::in(['tunai', 'transfer', 'qris', 'lainnya'])],
-            'counterparty'        => ['nullable', 'string', 'max:255'],
-            'description'         => ['required', 'string', 'max:500'],
-            'proof'               => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
-        ], ['proof.max' => 'Ukuran bukti maksimal 5 MB.', 'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.']);
+            'method' => ['nullable', Rule::in(['tunai', 'transfer', 'qris', 'lainnya'])],
+            'counterparty' => ['nullable', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:500'],
+            'proof' => [Rule::requiredIf($user->hasRole('karyawan') && $request->input('category') === 'expense'), 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ], [
+            'proof.required' => 'Bukti pengeluaran wajib diunggah untuk pengajuan.',
+            'proof.max' => 'Ukuran bukti maksimal 5 MB.',
+            'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
+        ]);
 
         $stored = $request->file('proof')?->store('proofs/expenses', 'local'); // disk privat
         try {
@@ -54,7 +59,7 @@ class ExpenseController extends Controller
 
         return response()->json(['transaction' => [
             'id' => $txn->id, 'txn_no' => $txn->txn_no, 'status' => $txn->status, 'direction' => $txn->direction,
-            'amount' => (int) $txn->amount, 'date' => $txn->transaction_date ? \Illuminate\Support\Carbon::parse($txn->transaction_date)->toDateString() : null, 'description' => $txn->description,
+            'amount' => (int) $txn->amount, 'date' => $txn->transaction_date ? Carbon::parse($txn->transaction_date)->toDateString() : null, 'description' => $txn->description,
         ], 'duplicate' => $duplicate], $duplicate ? 200 : 201);
     }
 
