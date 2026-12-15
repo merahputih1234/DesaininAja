@@ -16,7 +16,7 @@
 <div class="mt-6 overflow-x-auto rounded-xl border border-navy-100 bg-white">
     <table class="w-full text-left text-sm">
         <thead class="border-b border-navy-100 bg-navy-50 text-navy-700">
-            <tr><th class="px-4 py-3 font-medium">Nomor</th><th class="px-4 py-3 font-medium">Pemesan</th><th class="px-4 py-3 font-medium">Layanan</th><th class="px-4 py-3 font-medium">Deadline</th><th class="px-4 py-3 font-medium">Status</th><th class="px-4 py-3 font-medium">Masuk</th></tr>
+            <tr><th class="px-4 py-3 font-medium">Nomor</th><th class="px-4 py-3 font-medium">Pemesan</th><th class="px-4 py-3 font-medium">Layanan</th><th class="px-4 py-3 font-medium">Deadline</th><th class="px-4 py-3 font-medium">Status</th><th class="px-4 py-3 font-medium">Masuk</th><th class="px-4 py-3 font-medium">Aksi</th></tr>
         </thead>
         <tbody class="divide-y divide-navy-100">
             @forelse ($requests as $r)
@@ -27,9 +27,20 @@
                     <td class="px-4 py-3 tabular-nums">{{ $r->deadline?->translatedFormat('d M Y') ?? '-' }}</td>
                     <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $badge[$r->status] ?? '' }}">{{ OrderRequest::STATUSES[$r->status] ?? $r->status }}</span></td>
                     <td class="px-4 py-3 tabular-nums text-navy-500">{{ $r->created_at->translatedFormat('d M Y H:i') }}</td>
+                    <td class="px-4 py-3">
+                        @if ($r->status === 'ditolak')
+                            <form method="POST" action="{{ route('admin.requests.destroy', $r) }}" onsubmit="return confirm('Hapus permintaan yang ditolak ini? Tindakan ini tidak dapat dibatalkan.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-rose-700 hover:underline">Hapus</button>
+                            </form>
+                        @else
+                            <span class="text-navy-400">-</span>
+                        @endif
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="px-4 py-10 text-center text-navy-500">Belum ada permintaan. Permintaan dari form pemesanan website akan muncul di sini.</td></tr>
+                <tr><td colspan="7" class="px-4 py-10 text-center text-navy-500">Belum ada permintaan. Permintaan dari form pemesanan website akan muncul di sini.</td></tr>
             @endforelse
         </tbody>
     </table>

@@ -122,6 +122,48 @@ class PublicSiteTest extends TestCase
         $this->actingAs($admin)->patch('/admin/permintaan/'.$req->id, ['status' => 'dijadikan_pesanan'])->assertSessionHasErrors('status');
     }
 
+    public function test_rejected_website_request_can_be_deleted_but_unrejected_request_cannot(): void
+    {
+        $this->post('/pesan', $this->validPayload());
+        $req = OrderRequest::sole();
+        $admin = $this->user('fakhriza@desaininaja.com');
+
+        $this->delete('/admin/permintaan/'.$req->id)->assertRedirect();
+        $this->actingAs($this->user('ifan@desaininaja.com'))
+            ->delete('/admin/permintaan/'.$req->id)
+            ->assertForbidden();
+        $this->assertModelExists($req);
+
+        $this->actingAs($admin)
+            ->delete('/admin/permintaan/'.$req->id)
+            ->assertStatus(422);
+        $this->assertModelExists($req);
+
+        $this->actingAs($admin)
+            ->patch('/admin/permintaan/'.$req->id, [
+                'status' => 'ditolak',
+                'admin_note' => 'Tidak sesuai kebutuhan',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get('/admin/permintaan/'.$req->id)
+            ->assertOk()
+            ->assertSee('Hapus permintaan');
+
+        $this->actingAs($admin)
+            ->delete('/admin/permintaan/'.$req->id)
+            ->assertRedirect(route('admin.requests.index'))
+            ->assertSessionHas('status', 'Permintaan '.$req->request_no.' yang ditolak berhasil dihapus.');
+
+        $this->assertModelMissing($req);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'order_request.deleted',
+            'entity_type' => 'OrderRequest',
+            'entity_id' => $req->id,
+        ]);
+    }
+
     public function test_seeded_content_respects_publish_flag_and_is_idempotent(): void
     {
         $this->get('/testimoni')->assertOk()->assertSee('Bos Rizky, Kedai Muda-Mudi');

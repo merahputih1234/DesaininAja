@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrderRequest;
+use App\Services\AuditLogger;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -24,8 +26,8 @@ class OrderRequestController extends Controller
 
         return view('admin.requests.index', [
             'requests' => $query->paginate(20)->withQueryString(),
-            'counts'   => OrderRequest::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'status'   => $status,
+            'counts' => OrderRequest::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'status' => $status,
         ]);
     }
 
@@ -39,13 +41,43 @@ class OrderRequestController extends Controller
         abort_if($orderRequest->status === 'dijadikan_pesanan', 422, 'Permintaan ini sudah menjadi pesanan.');
 
         $data = $request->validate([
-            'status'     => ['required', Rule::in(['baru', 'dihubungi', 'ditolak'])], // 'dijadikan_pesanan' diatur modul pesanan (Tahap 5)
+            'status' => ['required', Rule::in(['baru', 'dihubungi', 'ditolak'])], // 'dijadikan_pesanan' diatur modul pesanan (Tahap 5)
             'admin_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $orderRequest->update([...$data, 'handled_by' => $request->user()->id, 'handled_at' => now()]);
 
-        return back()->with('status', 'Permintaan ' . $orderRequest->request_no . ' diperbarui.');
+        return back()->with('status', 'Permintaan '.$orderRequest->request_no.' diperbarui.');
+    }
+
+    public function destroy(Request $request, OrderRequest $orderRequest): RedirectResponse
+    {
+        abort_unless($orderRequest->status === 'ditolak', 422, 'Hanya permintaan yang ditolak yang dapat dihapus.');
+
+        $requestNo = $orderRequest->request_no;
+        $before = $orderRequest->only([
+            'request_no',
+            'name',
+            'whatsapp',
+            'customer_type',
+            'service_name',
+            'status',
+            'admin_note',
+        ]);
+
+        DB::transaction(function () use ($orderRequest, $before, $request) {
+            $orderRequest->delete();
+            AuditLogger::log(
+                'order_request.deleted',
+                $orderRequest,
+                $before,
+                null,
+                $request->user()->id,
+            );
+        });
+
+        return redirect()->route('admin.requests.index')
+            ->with('status', "Permintaan {$requestNo} yang ditolak berhasil dihapus.");
     }
 
     /** Membuat draft balasan WA atau ringkasan brief via Gemini AI (hanya draft, tidak disimpan otomatis). */

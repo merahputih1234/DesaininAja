@@ -38,6 +38,7 @@ Route::middleware(['auth', 'role:admin,sekretaris', 'secretary.approval'])->pref
     Route::get('/permintaan', [OrderRequestController::class, 'index'])->name('requests.index');
     Route::get('/permintaan/{orderRequest}', [OrderRequestController::class, 'show'])->name('requests.show');
     Route::patch('/permintaan/{orderRequest}', [OrderRequestController::class, 'update'])->name('requests.update');
+    Route::delete('/permintaan/{orderRequest}', [OrderRequestController::class, 'destroy'])->name('requests.destroy');
     Route::post('/permintaan/{orderRequest}/ai-draft', [OrderRequestController::class, 'aiDraft'])->middleware('throttle:20,1')->name('requests.ai-draft');
 
     Route::resource('layanan', ServiceController::class)->except('show')->parameters(['layanan' => 'service'])->names('services');

@@ -48,6 +48,16 @@
                 <a href="{{ route('orders.create', ['permintaan' => $req->id]) }}" class="btn-secondary mt-4 w-full">Buat pesanan dari permintaan ini</a>
             @endif
         @endif
+
+        @if ($req->status === 'ditolak')
+            <form method="POST" action="{{ route('admin.requests.destroy', $req) }}" class="mt-4" onsubmit="return confirm('Hapus permintaan yang ditolak ini? Tindakan ini tidak dapat dibatalkan.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="w-full rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-100">
+                    Hapus permintaan
+                </button>
+            </form>
+        @endif
     </section>
 </div>
 
