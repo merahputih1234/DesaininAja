@@ -33,13 +33,15 @@ class FinancialTransaction extends Model
     protected static function booted(): void
     {
         static::updating(function (self $m) {
-            if ($m->getOriginal('status') !== 'pending') {
+            if ($m->getOriginal('status') !== 'pending' && ! $m->getOriginal('is_historical')) {
                 throw new \LogicException('Transaksi kas bersifat permanen dan tidak boleh diubah. Gunakan transaksi pembalik.');
             }
         });
 
-        static::deleting(function () {
-            throw new \LogicException('Transaksi kas tidak boleh dihapus. Gunakan transaksi pembalik.');
+        static::deleting(function (self $m) {
+            if (! $m->is_historical) {
+                throw new \LogicException('Transaksi kas tidak boleh dihapus. Gunakan transaksi pembalik.');
+            }
         });
     }
 

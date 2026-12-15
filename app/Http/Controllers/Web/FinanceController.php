@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\FinancialTransaction;
 use App\Models\Payment;
+use App\Models\TransactionCategory;
+use App\Services\AuditLogger;
 use App\Services\FinanceExcelExportService;
 use App\Services\LedgerService;
 use App\Services\PaymentService;
@@ -14,6 +16,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -26,6 +29,11 @@ class FinanceController extends Controller
     private function financeOnly(Request $request): void
     {
         abort_unless($request->user()->hasRole('admin', 'sekretaris', 'bendahara'), 403);
+    }
+
+    private function adminOnly(Request $request): void
+    {
+        abort_unless($request->user()->hasRole('admin'), 403);
     }
 
     /** Buku kas dan ringkasan (semua / bulanan / tahunan): admin dan bendahara. */
@@ -73,6 +81,7 @@ class FinanceController extends Controller
             'periodLabel' => $meta['label'],
             'availableYears' => $years,
             'isAdmin' => $request->user()->hasRole('admin', 'sekretaris'),
+            'canManageHistory' => $request->user()->hasRole('admin'),
         ]);
     }
 
@@ -164,6 +173,95 @@ class FinanceController extends Controller
         }
 
         return redirect()->route('finance.index')->with('status', "Transaksi {$txn->txn_no} dicatat.");
+    }
+
+    public function edit(Request $request, int $transaction): View
+    {
+        $this->adminOnly($request);
+        $t = FinancialTransaction::findOrFail($transaction);
+        abort_unless($t->is_historical, 404);
+
+        return view('finance.edit', [
+            'transaction' => $t,
+            'categories' => DB::table('transaction_categories')->orderBy('name')->get(),
+            'expenseCategories' => DB::table('expense_categories')->orderBy('name')->get(),
+            'methods' => PaymentService::METHODS,
+        ]);
+    }
+
+    public function update(Request $request, int $transaction): RedirectResponse
+    {
+        $this->adminOnly($request);
+        $t = FinancialTransaction::findOrFail($transaction);
+        abort_unless($t->is_historical, 404);
+
+        $data = $request->validate([
+            'category_id' => ['required', 'integer', 'exists:transaction_categories,id'],
+            'transaction_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'amount' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'expense_category_id' => ['nullable', 'integer', 'exists:expense_categories,id'],
+            'method' => ['nullable', Rule::in(array_keys(PaymentService::METHODS))],
+            'counterparty' => ['nullable', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:500'],
+        ], [
+            'transaction_date.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
+        ]);
+
+        $category = TransactionCategory::findOrFail($data['category_id']);
+        if ($category->code === 'expense' && empty($data['expense_category_id'])) {
+            throw ValidationException::withMessages(['expense_category_id' => 'Pilih kategori pengeluaran.']);
+        }
+
+        $before = $t->only([
+            'transaction_date', 'category_id', 'direction', 'amount', 'method',
+            'counterparty', 'description', 'expense_category_id', 'date_verified',
+        ]);
+
+        DB::transaction(function () use ($t, $data, $category, $before, $request) {
+            $t->forceFill([
+                'transaction_date' => $data['transaction_date'] ?: null,
+                'date_verified' => ! empty($data['transaction_date']),
+                'category_id' => $category->id,
+                'direction' => $category->default_direction,
+                'amount' => $data['amount'],
+                'method' => $data['method'] ?? null,
+                'counterparty' => $data['counterparty'] ?? null,
+                'description' => $data['description'],
+                'expense_category_id' => $category->code === 'expense' ? $data['expense_category_id'] : null,
+            ])->save();
+
+            AuditLogger::log('transaction.updated', $t, $before, $t->only([
+                'transaction_date', 'category_id', 'direction', 'amount', 'method',
+                'counterparty', 'description', 'expense_category_id', 'date_verified',
+            ]), $request->user()->id);
+        });
+
+        return redirect()->route('finance.index')->with('status', "Riwayat transaksi {$t->txn_no} diperbarui.");
+    }
+
+    public function destroy(Request $request, int $transaction): RedirectResponse
+    {
+        $this->adminOnly($request);
+        $t = FinancialTransaction::findOrFail($transaction);
+        abort_unless($t->is_historical, 404);
+
+        $txnNo = $t->txn_no;
+        $before = $t->only([
+            'txn_no', 'transaction_date', 'category_id', 'direction', 'amount',
+            'method', 'counterparty', 'description', 'expense_category_id', 'proof_path',
+        ]);
+        $proofPath = $t->proof_path;
+
+        DB::transaction(function () use ($t, $before, $request) {
+            $t->delete();
+            AuditLogger::log('transaction.deleted', $t, $before, null, $request->user()->id);
+        });
+
+        if ($proofPath) {
+            Storage::disk('local')->delete($proofPath);
+        }
+
+        return redirect()->route('finance.index')->with('status', "Riwayat transaksi {$txnNo} dihapus.");
     }
 
     public function approve(Request $request, int $transaction): RedirectResponse

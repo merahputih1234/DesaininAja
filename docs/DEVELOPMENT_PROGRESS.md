@@ -170,6 +170,14 @@ Status: Selesai
 
 Halaman `/layanan` menampilkan deskripsi layanan dan tindakan pemesanan tanpa menampilkan harga. Halaman `/harga` tetap menjadi daftar harga yang menampilkan rentang biaya serta biaya tambahan Express. Halaman layanan menyediakan tautan ke daftar harga agar kedua halaman memiliki fungsi yang jelas dan tidak menampilkan isi yang sama.
 
+## Edit dan Hapus Riwayat Transaksi
+
+Status: Selesai
+
+Admin dapat mengubah dan menghapus baris transaksi yang ditandai sebagai riwayat historis (`is_historical=true`) dari halaman Keuangan. Form edit mendukung tanggal, jenis transaksi, kategori pengeluaran, nominal, metode, pihak terkait, dan keterangan. Perubahan dan penghapusan dicatat dalam audit log.
+
+Transaksi live tetap permanen. Admin tidak dapat mengubah atau menghapus transaksi live dari halaman riwayat; koreksi transaksi live tetap dilakukan melalui transaksi pembalik. Database juga dibatasi agar hanya riwayat historis yang boleh dihapus.
+
 ## Tahap 6A - Backend API Android
 
 Status: Selesai

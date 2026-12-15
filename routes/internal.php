@@ -41,6 +41,9 @@ Route::middleware(['auth', 'secretary.approval'])->group(function () {
     Route::get('/keuangan/export', [FinanceController::class, 'export'])->name('finance.export');
     Route::get('/keuangan/catat', [FinanceController::class, 'create'])->name('finance.create');
     Route::post('/keuangan/catat', [FinanceController::class, 'store'])->name('finance.store');
+    Route::get('/keuangan/{transaction}/ubah', [FinanceController::class, 'edit'])->whereNumber('transaction')->name('finance.edit');
+    Route::put('/keuangan/{transaction}', [FinanceController::class, 'update'])->whereNumber('transaction')->name('finance.update');
+    Route::delete('/keuangan/{transaction}', [FinanceController::class, 'destroy'])->whereNumber('transaction')->name('finance.destroy');
     Route::get('/pengajuan', [FinanceController::class, 'mine'])->name('finance.mine');
     Route::post('/keuangan/{transaction}/setujui', [FinanceController::class, 'approve'])->whereNumber('transaction')->name('finance.approve');
     Route::post('/keuangan/{transaction}/tolak', [FinanceController::class, 'reject'])->whereNumber('transaction')->name('finance.reject');

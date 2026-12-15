@@ -103,7 +103,16 @@
                         @if ($r->reverses_id)<span class="ml-1 text-xs text-navy-500">pembalik</span>@elseif (isset($reversed[$r->id]))<span class="ml-1 text-xs text-navy-500">sudah dibalik</span>@endif
                     </td>
                     <td class="px-4 py-3 text-right">
-                        @if ($isAdmin && $r->status === 'pending')
+                        @if ($canManageHistory && $r->is_historical)
+                            <div class="flex justify-end gap-3">
+                                <a href="{{ route('finance.edit', $r->id) }}" class="text-cyan-700 hover:underline">Ubah</a>
+                                <form method="POST" action="{{ route('finance.destroy', $r->id) }}" onsubmit="return confirm('Hapus riwayat transaksi ini? Tindakan ini tidak dapat dibatalkan.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-rose-700 hover:underline">Hapus</button>
+                                </form>
+                            </div>
+                        @elseif ($isAdmin && $r->status === 'pending')
                             <div class="flex justify-end gap-3">
                                 <form method="POST" action="{{ route('finance.approve', $r->id) }}">@csrf<button class="text-emerald-700 hover:underline">Setujui</button></form>
                                 <form method="POST" action="{{ route('finance.reject', $r->id) }}" onsubmit="return confirm('Tolak pengajuan ini?')">@csrf<button class="text-rose-700 hover:underline">Tolak</button></form>
