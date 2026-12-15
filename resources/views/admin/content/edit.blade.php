@@ -4,7 +4,6 @@
 @section('content')
 @php
     $homeSteps = old('home_steps', $lists['home_steps']);
-    $aboutTeam = old('about_team', $lists['about_team']);
     $howSteps = old('how_steps', $lists['how_steps']);
 @endphp
 
@@ -198,36 +197,8 @@
                 @error('about_text')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
             </div>
 
-            <div class="border-t border-navy-100 pt-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h3 class="font-display text-base font-extrabold text-[#14214A]">Daftar Anggota Tim</h3>
-                        <p class="text-xs text-navy-500">Ditampilkan di halaman /tentang.</p>
-                    </div>
-                    <button type="button" id="add-team-btn" class="btn-secondary py-2 text-xs">+ Tambah anggota</button>
-                </div>
-
-                <div id="about-team-list" class="mt-4 space-y-3">
-                    @foreach ($aboutTeam as $idx => $member)
-                        <div class="grid gap-3 rounded-xl border border-navy-100 bg-navy-50/40 p-3.5 sm:grid-cols-[1fr_6rem_1.5fr_auto]" data-repeater-row>
-                            <div>
-                                <label class="text-xs font-semibold text-navy-600">Nama</label>
-                                <input name="about_team[{{ $idx }}][name]" value="{{ $member['name'] ?? '' }}" maxlength="100" class="field mt-1">
-                            </div>
-                            <div>
-                                <label class="text-xs font-semibold text-navy-600">Inisial</label>
-                                <input name="about_team[{{ $idx }}][initials]" value="{{ $member['initials'] ?? '' }}" maxlength="6" class="field mt-1 uppercase">
-                            </div>
-                            <div>
-                                <label class="text-xs font-semibold text-navy-600">Peran / Deskripsi</label>
-                                <input name="about_team[{{ $idx }}][role]" value="{{ $member['role'] ?? '' }}" maxlength="255" class="field mt-1">
-                            </div>
-                            <div class="flex items-end">
-                                <button type="button" class="rounded-lg px-2.5 py-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50" data-remove-row>Hapus</button>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+            <div class="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-900">
+                Daftar anggota dan foto di halaman Tentang diambil otomatis dari semua akun aktif non-admin. Nama, jabatan, status, dan foto dikelola melalui menu Akun Tim &amp; Peran atau Pengaturan akun masing-masing.
             </div>
         </section>
     </div>
@@ -383,22 +354,6 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <input name="home_steps[${idx}][title]" placeholder="Judul langkah" maxlength="120" class="field mt-0">
             <textarea name="home_steps[${idx}][text]" rows="2" placeholder="Penjelasan singkat" maxlength="400" class="field mt-0"></textarea>
-        `;
-        wrap?.appendChild(div);
-    });
-
-    let teamIdx = {{ count($aboutTeam) }};
-    document.getElementById('add-team-btn')?.addEventListener('click', () => {
-        const idx = teamIdx++;
-        const wrap = document.getElementById('about-team-list');
-        const div = document.createElement('div');
-        div.className = 'grid gap-3 rounded-xl border border-navy-100 bg-navy-50/40 p-3.5 sm:grid-cols-[1fr_6rem_1.5fr_auto]';
-        div.setAttribute('data-repeater-row', '');
-        div.innerHTML = `
-            <div><label class="text-xs font-semibold text-navy-600">Nama</label><input name="about_team[${idx}][name]" maxlength="100" class="field mt-1"></div>
-            <div><label class="text-xs font-semibold text-navy-600">Inisial</label><input name="about_team[${idx}][initials]" maxlength="6" class="field mt-1 uppercase"></div>
-            <div><label class="text-xs font-semibold text-navy-600">Peran / Deskripsi</label><input name="about_team[${idx}][role]" maxlength="255" class="field mt-1"></div>
-            <div class="flex items-end"><button type="button" class="rounded-lg px-2.5 py-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50" data-remove-row>Hapus</button></div>
         `;
         wrap?.appendChild(div);
     });

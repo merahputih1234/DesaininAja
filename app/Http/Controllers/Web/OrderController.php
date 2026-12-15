@@ -7,6 +7,7 @@ use App\Models\AdminNotification;
 use App\Models\Order;
 use App\Models\OrderRequest;
 use App\Models\PaymentConfirmation;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\OrderService;
 use App\Services\PaymentService;
@@ -34,7 +35,7 @@ class OrderController extends Controller
 
     private function adminOnly(Request $request): void
     {
-        abort_unless($request->user()->hasRole('admin'), 403);
+        abort_unless($request->user()->hasRole('admin', 'sekretaris'), 403);
     }
 
     private function findVisible(Request $request, int $id): Order
@@ -45,7 +46,7 @@ class OrderController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $canSeePrice = $user->hasRole('admin', 'bendahara');
+        $canSeePrice = $user->hasRole('admin', 'sekretaris', 'bendahara');
         $status = $request->query('status');
         $search = trim((string) $request->query('q', ''));
         $qrisPending = $canSeePrice && $request->query('qris') === 'pending';
@@ -66,13 +67,13 @@ class OrderController extends Controller
         }
 
         return view('orders.index', [
-            'orders'           => $query->paginate(20)->withQueryString(),
-            'counts'           => Order::visibleTo($user)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'designerName'     => $this->orders->designers(false)->pluck('user_name', 'id'),
-            'status'           => $status,
-            'search'           => $search,
-            'canSeePrice'      => $canSeePrice,
-            'qrisPending'      => $qrisPending,
+            'orders' => $query->paginate(20)->withQueryString(),
+            'counts' => Order::visibleTo($user)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'designerName' => $this->orders->designers(false)->pluck('user_name', 'id'),
+            'status' => $status,
+            'search' => $search,
+            'canSeePrice' => $canSeePrice,
+            'qrisPending' => $qrisPending,
             'pendingQrisCount' => $canSeePrice ? PaymentConfirmation::where('status', 'pending')->count() : 0,
         ]);
     }
@@ -93,7 +94,7 @@ class OrderController extends Controller
         $data = $this->validated($request, true, true);
 
         // Cegah pesanan ganda karena klik dua kali atau kirim ulang.
-        $token = 'order-create:' . $data['_once'];
+        $token = 'order-create:'.$data['_once'];
         if (! Cache::add($token, 1, now()->addMinutes(30))) {
             return redirect()->route('orders.index')->with('status', 'Formulir ini sudah diproses. Cek daftar pesanan.');
         }
@@ -113,8 +114,8 @@ class OrderController extends Controller
     {
         $user = $request->user();
         $order = $this->findVisible($request, $order);
-        $isAdmin = $user->hasRole('admin');
-        $canSeePrice = $user->hasRole('admin', 'bendahara');
+        $isAdmin = $user->hasRole('admin', 'sekretaris');
+        $canSeePrice = $user->hasRole('admin', 'sekretaris', 'bendahara');
         $paid = $canSeePrice ? $this->payments->paidAmount($order->id) : 0;
         $remaining = max(0, (int) $order->total_price - $paid);
         $order->load('customer');
@@ -140,11 +141,11 @@ class OrderController extends Controller
             if ($qrisAmount > 0) {
                 $static = QrisSettings::staticString();
                 $qrisPanel = [
-                    'type'    => $qrisType,
-                    'label'   => $qrisType === 'dp' ? 'DP' : 'Pelunasan',
+                    'type' => $qrisType,
+                    'label' => $qrisType === 'dp' ? 'DP' : 'Pelunasan',
                     'payload' => $this->qris->convertQRIS($static, $qrisAmount, QrisSettings::fee()),
-                    'totals'  => $this->qris->calculateTotals($qrisAmount, (string) QrisSettings::get('qris_fee_type', 'none'), (float) QrisSettings::get('qris_fee_value', '0')),
-                    'parsed'  => $this->qris->parseQRIS($static),
+                    'totals' => $this->qris->calculateTotals($qrisAmount, (string) QrisSettings::get('qris_fee_type', 'none'), (float) QrisSettings::get('qris_fee_value', '0')),
+                    'parsed' => $this->qris->parseQRIS($static),
                 ];
             }
         }
@@ -152,37 +153,37 @@ class OrderController extends Controller
         $waBillUrl = null;
         if ($canSeePrice && $publicPaymentUrl && $order->customer?->phone) {
             $billNote = $paid === 0
-                ? 'DP sebesar ' . Site::rupiah(min($dpAmount, $remaining))
-                : 'Pelunasan sebesar ' . Site::rupiah($remaining);
+                ? 'DP sebesar '.Site::rupiah(min($dpAmount, $remaining))
+                : 'Pelunasan sebesar '.Site::rupiah($remaining);
             $waText = "Halo {$order->customer->name}, harga pesanan {$order->order_no} telah dikonfirmasi dengan total "
-                . Site::rupiah($order->total_price)
-                . ". Silakan lakukan pembayaran {$billNote} melalui QRIS Dinamis di tautan berikut: {$publicPaymentUrl}";
+                .Site::rupiah($order->total_price)
+                .". Silakan lakukan pembayaran {$billNote} melalui QRIS Dinamis di tautan berikut: {$publicPaymentUrl}";
             $waBillUrl = Site::whatsappUrl($waText, $order->customer->phone);
         }
 
         return view('orders.show', [
-            'payments'         => $canSeePrice ? DB::table('payments as p')->leftJoin('users as u', 'u.id', '=', 'p.verified_by')
+            'payments' => $canSeePrice ? DB::table('payments as p')->leftJoin('users as u', 'u.id', '=', 'p.verified_by')
                 ->where('p.order_id', $order->id)->orderBy('p.id')->get(['p.*', 'u.name as verifier_name']) : collect(),
-            'confirmations'    => $confirmations,
-            'paid'             => $paid,
-            'remaining'        => $remaining,
-            'dpAmount'         => $dpAmount,
+            'confirmations' => $confirmations,
+            'paid' => $paid,
+            'remaining' => $remaining,
+            'dpAmount' => $dpAmount,
             'publicPaymentUrl' => $publicPaymentUrl,
-            'waBillUrl'        => $waBillUrl,
-            'qrisPanel'        => $qrisPanel,
-            'files'            => DB::table('order_files as f')->leftJoin('users as u', 'u.id', '=', 'f.uploaded_by')
+            'waBillUrl' => $waBillUrl,
+            'qrisPanel' => $qrisPanel,
+            'files' => DB::table('order_files as f')->leftJoin('users as u', 'u.id', '=', 'f.uploaded_by')
                 ->where('f.order_id', $order->id)->orderByDesc('f.id')->get(['f.*', 'u.name as uploader_name']),
-            'revisions'        => DB::table('order_revisions')->where('order_id', $order->id)->orderBy('number')->get(),
-            'fileTypes'        => $this->uploadTypes($user, $order),
-            'methods'          => PaymentService::METHODS,
-            'order'            => $order,
-            'items'            => $this->orders->itemsOf($order->id),
-            'designerName'     => $this->orders->designers(false)->pluck('user_name', 'id')[$order->designer_id] ?? null,
-            'next'             => $this->orders->allowedNext($order, $user),
-            'canSeePrice'      => $canSeePrice,
-            'isAdmin'          => $isAdmin,
-            'canEdit'          => $isAdmin && ! $this->orders->isTerminal($order->status),
-            'history'          => $isAdmin ? DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')
+            'revisions' => DB::table('order_revisions')->where('order_id', $order->id)->orderBy('number')->get(),
+            'fileTypes' => $this->uploadTypes($user, $order),
+            'methods' => PaymentService::METHODS,
+            'order' => $order,
+            'items' => $this->orders->itemsOf($order->id),
+            'designerName' => $this->orders->designers(false)->pluck('user_name', 'id')[$order->designer_id] ?? null,
+            'next' => $this->orders->allowedNext($order, $user),
+            'canSeePrice' => $canSeePrice,
+            'isAdmin' => $isAdmin,
+            'canEdit' => $isAdmin && ! $this->orders->isTerminal($order->status),
+            'history' => $isAdmin ? DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')
                 ->where('a.entity_type', 'Order')->where('a.entity_id', $order->id)
                 ->orderByDesc('a.id')->limit(20)->get(['a.action', 'a.created_at', 'u.name as user_name']) : collect(),
         ]);
@@ -213,11 +214,11 @@ class OrderController extends Controller
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(OrderService::STATUSES))],
             'reason' => ['nullable', 'string', 'max:255'],
-            'notes'  => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
         $order = $this->orders->transition($order, $data['status'], $request->user(), $data['reason'] ?? null, $data['notes'] ?? null);
 
-        return redirect()->route('orders.show', $order->id)->with('status', 'Status menjadi: ' . OrderService::STATUSES[$order->status] . '.');
+        return redirect()->route('orders.show', $order->id)->with('status', 'Status menjadi: '.OrderService::STATUSES[$order->status].'.');
     }
 
     public function destroy(Request $request, int $order): RedirectResponse
@@ -234,7 +235,7 @@ class OrderController extends Controller
             AuditLogger::log('order.deleted', $order, $before, null, $request->user()->id);
         });
 
-        $redirectTo = str_contains((string) url()->previous(), '/pesanan/' . $order->id)
+        $redirectTo = str_contains((string) url()->previous(), '/pesanan/'.$order->id)
             ? route('orders.index')
             : url()->previous(route('orders.index'));
 
@@ -269,12 +270,12 @@ class OrderController extends Controller
     }
 
     /** Jenis berkas yang boleh diunggah pengguna ini pada pesanan ini. */
-    private function uploadTypes(\App\Models\User $user, Order $order): array
+    private function uploadTypes(User $user, Order $order): array
     {
         if ($this->orders->isTerminal($order->status)) {
             return [];
         }
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('admin', 'sekretaris')) {
             return OrderFileController::TYPES;
         }
 
@@ -295,15 +296,15 @@ class OrderController extends Controller
         }
 
         return view('orders.form', [
-            'order'            => $order,
-            'from'             => $from,
-            'items'            => $items,
-            'itemsEditable'    => ! $order || $this->orders->itemsEditable($order),
+            'order' => $order,
+            'from' => $from,
+            'items' => $items,
+            'itemsEditable' => ! $order || $this->orders->itemsEditable($order),
             'defaultDpPercent' => QrisSettings::dpPercent(),
-            'customers'        => DB::table('customers')->whereNull('deleted_at')->orderBy('name')->get(['id', 'name', 'phone']),
-            'services'         => DB::table('services')->whereNull('deleted_at')->where('is_active', true)->where('is_addon', false)->orderBy('sort_order')->get(['id', 'name', 'price_min', 'price_max']),
-            'designers'        => $this->orders->designers(),
-            'segments'         => OrderRequest::CUSTOMER_TYPES,
+            'customers' => DB::table('customers')->whereNull('deleted_at')->orderBy('name')->get(['id', 'name', 'phone']),
+            'services' => DB::table('services')->whereNull('deleted_at')->where('is_active', true)->where('is_addon', false)->orderBy('sort_order')->get(['id', 'name', 'price_min', 'price_max']),
+            'designers' => $this->orders->designers(),
+            'segments' => OrderRequest::CUSTOMER_TYPES,
         ]);
     }
 
@@ -311,10 +312,10 @@ class OrderController extends Controller
     {
         $rules = [
             'designer_id' => ['nullable', 'integer', 'exists:employees,id'],
-            'deadline'    => $creating ? ['nullable', 'date', 'after_or_equal:today'] : ['nullable', 'date'],
-            'brief'       => ['nullable', 'string', 'max:2000'],
-            'is_express'  => ['nullable', 'boolean'],
-            'dp_amount'   => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'deadline' => $creating ? ['nullable', 'date', 'after_or_equal:today'] : ['nullable', 'date'],
+            'brief' => ['nullable', 'string', 'max:2000'],
+            'is_express' => ['nullable', 'boolean'],
+            'dp_amount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
         ];
 
         if ($withItems) {
@@ -322,30 +323,30 @@ class OrderController extends Controller
             $request->merge(['items' => collect($request->input('items', []))
                 ->filter(fn ($i) => is_array($i) && filled($i['service_id'] ?? null))->values()->all()]);
             $rules += [
-                'items'                    => ['required', 'array', 'min:1', 'max:10'],
-                'items.*.service_id'       => ['required', 'integer', Rule::exists('services', 'id')->whereNull('deleted_at')->where('is_addon', false)],
-                'items.*.qty'              => ['required', 'integer', 'min:1', 'max:100'],
-                'items.*.unit_price'       => ['required', 'integer', 'min:0', 'max:100000000'],
-                'items.*.description'      => ['nullable', 'string', 'max:255'],
+                'items' => ['required', 'array', 'min:1', 'max:10'],
+                'items.*.service_id' => ['required', 'integer', Rule::exists('services', 'id')->whereNull('deleted_at')->where('is_addon', false)],
+                'items.*.qty' => ['required', 'integer', 'min:1', 'max:100'],
+                'items.*.unit_price' => ['required', 'integer', 'min:0', 'max:100000000'],
+                'items.*.description' => ['nullable', 'string', 'max:255'],
             ];
         }
 
         if ($creating) {
             $rules += [
-                'customer_id'  => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
-                'new_name'     => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
-                'new_phone'    => ['nullable', 'regex:' . self::PHONE_REGEX],
-                'new_segment'  => ['nullable', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
-                'status'       => ['required', Rule::in(OrderService::INITIAL_STATUSES)],
-                '_once'        => ['required', 'string', 'max:64'],
+                'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
+                'new_name' => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
+                'new_phone' => ['nullable', 'regex:'.self::PHONE_REGEX],
+                'new_segment' => ['nullable', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
+                'status' => ['required', Rule::in(OrderService::INITIAL_STATUSES)],
+                '_once' => ['required', 'string', 'max:64'],
                 'from_request' => ['nullable', 'integer', 'exists:order_requests,id'],
             ];
         }
 
         return $request->validate($rules, [
-            'items.required'          => 'Pilih minimal satu layanan.',
+            'items.required' => 'Pilih minimal satu layanan.',
             'new_name.required_without' => 'Pilih pelanggan atau isi nama pelanggan baru.',
-            'new_phone.regex'         => 'Nomor WhatsApp harus diawali 08, 62, atau +62.',
+            'new_phone.regex' => 'Nomor WhatsApp harus diawali 08, 62, atau +62.',
             'deadline.after_or_equal' => 'Deadline tidak boleh tanggal yang sudah lewat.',
         ]);
     }

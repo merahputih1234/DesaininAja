@@ -12,7 +12,8 @@ class RoleSeeder extends Seeder
         foreach ([
             ['admin', 'Admin / Owner'],
             ['bendahara', 'Bendahara'],
-            ['karyawan', 'Karyawan'],
+            ['karyawan', 'Tim'],
+            ['sekretaris', 'Sekretaris'],
         ] as [$name, $label]) {
             DB::table('roles')->updateOrInsert(
                 ['name' => $name],

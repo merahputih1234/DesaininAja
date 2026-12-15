@@ -1,6 +1,6 @@
 @extends('layouts.internal')
-@section('title', 'Akun tim & karyawan')
-@section('heading', 'Akun tim & karyawan')
+@section('title', 'Akun Tim, Sekretaris & Admin')
+@section('heading', 'Akun Tim, Sekretaris & Admin')
 @section('content')
 <div class="flex flex-wrap items-center justify-between gap-3">
     <form method="GET" class="flex flex-wrap items-center gap-2">
@@ -9,29 +9,39 @@
         <label for="role" class="sr-only">Filter peran</label>
         <select id="role" name="role" class="field mt-0 w-44">
             <option value="">Semua peran ({{ $counts['total'] }})</option>
-            <option value="karyawan" @selected($roleFilter === 'karyawan')>Karyawan ({{ $counts['karyawan'] }})</option>
+            <option value="karyawan" @selected($roleFilter === 'karyawan')>Tim ({{ $counts['karyawan'] }})</option>
+            <option value="sekretaris" @selected($roleFilter === 'sekretaris')>Sekretaris ({{ $counts['sekretaris'] }})</option>
             <option value="bendahara" @selected($roleFilter === 'bendahara')>Bendahara ({{ $counts['bendahara'] }})</option>
+            <option value="admin" @selected($roleFilter === 'admin')>Admin ({{ $counts['admin'] }})</option>
         </select>
         <button class="btn-secondary">Filter</button>
         @if ($search !== '' || $roleFilter)
             <a href="{{ route('admin.accounts.index') }}" class="text-xs font-bold text-[#1B6F7C] hover:underline">Reset</a>
         @endif
     </form>
-    <a href="{{ route('admin.accounts.create') }}" class="rounded-[12px] bg-[#FEC93B] px-5 py-3 text-sm font-extrabold text-[#14214A] shadow-xs transition-colors hover:bg-[#FDB913]">+ Tambah akun karyawan</a>
+    <a href="{{ route('admin.accounts.create') }}" class="rounded-[12px] bg-[#FEC93B] px-5 py-3 text-sm font-extrabold text-[#14214A] shadow-xs transition-colors hover:bg-[#FDB913]">+ Tambah akun</a>
 </div>
 
-<div class="mt-4 grid gap-3 sm:grid-cols-3">
+<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
     <div class="rounded-2xl border border-navy-100 bg-white px-4 py-3">
-        <p class="text-xs font-medium text-[#4A5778]">Akun di bawah admin</p>
+        <p class="text-xs font-medium text-[#4A5778]">Semua akun</p>
         <p class="mt-1 font-display text-2xl font-extrabold text-[#14214A]">{{ $counts['total'] }} <span class="text-xs font-semibold text-emerald-700">({{ $counts['active'] }} aktif)</span></p>
     </div>
     <div class="rounded-2xl border border-navy-100 bg-white px-4 py-3">
-        <p class="text-xs font-medium text-[#4A5778]">Karyawan / Desainer</p>
+        <p class="text-xs font-medium text-[#4A5778]">Tim</p>
         <p class="mt-1 font-display text-2xl font-extrabold text-[#14214A]">{{ $counts['karyawan'] }}</p>
+    </div>
+    <div class="rounded-2xl border border-navy-100 bg-white px-4 py-3">
+        <p class="text-xs font-medium text-[#4A5778]">Sekretaris</p>
+        <p class="mt-1 font-display text-2xl font-extrabold text-[#14214A]">{{ $counts['sekretaris'] }}</p>
     </div>
     <div class="rounded-2xl border border-navy-100 bg-white px-4 py-3">
         <p class="text-xs font-medium text-[#4A5778]">Bendahara</p>
         <p class="mt-1 font-display text-2xl font-extrabold text-[#14214A]">{{ $counts['bendahara'] }}</p>
+    </div>
+    <div class="rounded-2xl border border-navy-100 bg-white px-4 py-3">
+        <p class="text-xs font-medium text-[#4A5778]">Admin</p>
+        <p class="mt-1 font-display text-2xl font-extrabold text-[#14214A]">{{ $counts['admin'] }}</p>
     </div>
 </div>
 
@@ -58,18 +68,29 @@
                 @endphp
                 <tr>
                     <td class="px-4 py-3">
-                        <p class="font-bold text-[#14214A]">{{ $acc->name }}</p>
-                        <p class="text-xs text-[#4A5778]">{{ $acc->email }}</p>
+                        <div class="flex items-center gap-2.5">
+                            @if ($acc->avatar_path)
+                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($acc->avatar_path) }}" alt="" class="size-9 rounded-full object-cover">
+                            @else
+                                <span class="flex size-9 items-center justify-center rounded-full bg-navy-100 text-xs font-extrabold text-[#14214A]" aria-hidden="true">{{ mb_strtoupper(mb_substr($acc->name, 0, 1)) }}</span>
+                            @endif
+                            <div>
+                                <p class="font-bold text-[#14214A]">{{ $acc->name }}</p>
+                                <p class="text-xs text-[#4A5778]">{{ $acc->email }}</p>
+                            </div>
+                        </div>
                     </td>
                     <td class="px-4 py-3">
                         <span @class([
                             'rounded-full px-2.5 py-0.5 text-xs font-bold',
                             'bg-cyan-100 text-cyan-900' => $roleName === 'karyawan',
+                            'bg-violet-100 text-violet-900' => $roleName === 'sekretaris',
                             'bg-amber-100 text-amber-900' => $roleName === 'bendahara',
+                            'bg-indigo-100 text-indigo-900' => $roleName === 'admin',
                         ])>{{ $acc->role?->label ?? $roleName }}</span>
                     </td>
                     <td class="px-4 py-3 text-[#14214A]">{{ $acc->employee?->position ?? '-' }}</td>
-                    <td class="px-4 py-3 tabular-nums text-[#4A5778]">{{ $acc->employee?->phone ? '+' . $acc->employee->phone : '-' }}</td>
+                    <td class="px-4 py-3 tabular-nums text-[#4A5778]">{{ $acc->whatsapp ?? ($acc->employee?->phone ? '+' . $acc->employee->phone : '-') }}</td>
                     <td class="px-4 py-3 text-right tabular-nums">{{ $assignedCount }}</td>
                     <td class="px-4 py-3">
                         <span @class([
@@ -87,7 +108,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="px-4 py-10 text-center text-navy-500">Belum ada akun tim yang cocok.</td>
+                    <td colspan="8" class="px-4 py-10 text-center text-navy-500">Belum ada akun yang cocok.</td>
                 </tr>
             @endforelse
         </tbody>
@@ -98,13 +119,6 @@
 
 <div class="mt-6 rounded-2xl border border-navy-100 bg-white p-4 text-xs text-[#4A5778]">
     <p class="font-bold text-[#14214A]">Catatan pengelolaan akun</p>
-    <p class="mt-1">Hanya akun di bawah naungan admin (<strong>Karyawan</strong> dan <strong>Bendahara</strong>) yang dapat dibuat atau diubah dari halaman ini. Akun karyawan yang aktif otomatis muncul di pilihan penugasan desainer pada form pesanan.</p>
-    @if ($admins->isNotEmpty())
-        <p class="mt-1.5">Akun Admin saat ini:
-            @foreach ($admins as $adm)
-                <span class="font-semibold text-[#14214A]">{{ $adm->name }}</span> ({{ $adm->email }})@if (! $loop->last), @endif
-            @endforeach
-        </p>
-    @endif
+    <p class="mt-1">Admin dapat mengelola akun Tim, Sekretaris, Bendahara, dan Admin. Foto akun dapat diperbarui di sini atau oleh pemilik akun melalui Pengaturan akun.</p>
 </div>
 @endsection

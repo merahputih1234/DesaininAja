@@ -46,7 +46,7 @@ class LedgerService
 
         $category = TransactionCategory::where('code', $code)->firstOrFail();
         $key = ! empty($in['idempotency_key'])
-            ? substr(hash('sha256', $by->id . '|' . $in['idempotency_key']), 0, 64)
+            ? substr(hash('sha256', $by->id.'|'.$in['idempotency_key']), 0, 64)
             : null;
 
         if ($key && ($existing = FinancialTransaction::where('idempotency_key', $key)->first())) {
@@ -96,7 +96,7 @@ class LedgerService
      */
     public function recordOrderPayment(Payment $payment, Order $order, User $by): FinancialTransaction
     {
-        if (! $by->hasRole('admin', 'bendahara')) {
+        if (! $by->hasRole('admin', 'sekretaris', 'bendahara')) {
             throw new AuthorizationException('Peran Anda tidak boleh mencatat pembayaran pesanan.');
         }
 
@@ -247,7 +247,7 @@ class LedgerService
     private function authorizeCategory(string $code, User $by): void
     {
         $ok = match (true) {
-            $by->hasRole('admin') => true,
+            $by->hasRole('admin', 'sekretaris') => true,
             $by->hasRole('bendahara') => $code === 'expense',
             $by->hasRole('karyawan') => $code === 'expense',
             default => false,

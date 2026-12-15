@@ -31,7 +31,7 @@ class OrderFileController extends Controller
         $order = $this->find($request, $order);
         abort_if($this->orders->isTerminal($order->status), 403, 'Pesanan sudah selesai atau dibatalkan.');
 
-        $isAdmin = $user->hasRole('admin');
+        $isAdmin = $user->hasRole('admin', 'sekretaris');
         $ownDesigner = $user->hasRole('karyawan') && (int) $order->designer_id === (int) $user->employee?->id;
         abort_unless($isAdmin || $ownDesigner, 403);
 
@@ -41,7 +41,7 @@ class OrderFileController extends Controller
             // Tipe dicek dari isi file. Maksimal 20 MB.
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf,zip', 'max:20480'],
         ], [
-            'file.max'   => 'Ukuran berkas maksimal 20 MB.',
+            'file.max' => 'Ukuran berkas maksimal 20 MB.',
             'file.mimes' => 'Berkas harus berupa JPG, PNG, WEBP, PDF, atau ZIP.',
             'file.uploaded' => 'Berkas gagal diunggah. Ukurannya mungkin melebihi batas server (upload_max_filesize).',
         ]);
@@ -74,7 +74,7 @@ class OrderFileController extends Controller
         $order = $this->find($request, $order);
         $row = DB::table('order_files')->where('order_id', $order->id)->where('id', $file)->first();
         abort_unless($row, 404);
-        abort_unless($user->hasRole('admin') || (int) $row->uploaded_by === (int) $user->id, 403);
+        abort_unless($user->hasRole('admin', 'sekretaris') || (int) $row->uploaded_by === (int) $user->id, 403);
         abort_if($this->orders->isTerminal($order->status), 403, 'Pesanan sudah selesai atau dibatalkan.');
 
         Storage::disk('local')->delete($row->path);

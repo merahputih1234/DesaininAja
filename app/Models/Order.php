@@ -22,12 +22,12 @@ class Order extends Model
     protected function casts(): array
     {
         return [
-            'ordered_at'    => 'date',
-            'deadline_at'   => 'datetime',
-            'is_express'    => 'boolean',
+            'ordered_at' => 'date',
+            'deadline_at' => 'datetime',
+            'is_express' => 'boolean',
             'is_historical' => 'boolean',
-            'total_price'   => 'integer',
-            'dp_amount'     => 'integer',
+            'total_price' => 'integer',
+            'dp_amount' => 'integer',
         ];
     }
 
@@ -59,10 +59,10 @@ class Order extends Model
         return $this->belongsTo(Employee::class, 'designer_id');
     }
 
-    /** Admin & bendahara melihat semua; karyawan hanya pesanan yang ditugaskan kepadanya. */
+    /** Admin, sekretaris, dan bendahara melihat semua; tim hanya pesanan yang ditugaskan kepadanya. */
     public function scopeVisibleTo(Builder $q, User $user): Builder
     {
-        if ($user->hasRole('admin', 'bendahara')) {
+        if ($user->hasRole('admin', 'sekretaris', 'bendahara')) {
             return $q;
         }
         $employeeId = $user->employee?->id;

@@ -2,13 +2,13 @@
 
 use App\Http\Controllers\Web\CustomerController;
 use App\Http\Controllers\Web\FinanceController;
+use App\Http\Controllers\Web\OrderController;
 use App\Http\Controllers\Web\OrderFileController;
 use App\Http\Controllers\Web\PaymentController;
-use App\Http\Controllers\Web\OrderController;
 use Illuminate\Support\Facades\Route;
 
 // Pesanan, pelanggan (5A), pembayaran, berkas, dan keuangan (5B). Hak akses per peran diperiksa di controller dan Order::visibleTo.
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'secretary.approval'])->group(function () {
     Route::get('/pesanan', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/pesanan/baru', [OrderController::class, 'create'])->name('orders.create');
     Route::post('/pesanan', [OrderController::class, 'store'])->name('orders.store');

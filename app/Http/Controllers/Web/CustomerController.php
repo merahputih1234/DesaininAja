@@ -20,7 +20,7 @@ class CustomerController extends Controller
 
     private function guard(Request $request, bool $write): void
     {
-        abort_unless($request->user()->hasRole(...($write ? ['admin'] : ['admin', 'bendahara'])), 403);
+        abort_unless($request->user()->hasRole(...($write ? ['admin', 'sekretaris'] : ['admin', 'sekretaris', 'bendahara'])), 403);
     }
 
     public function index(Request $request): View
@@ -37,7 +37,7 @@ class CustomerController extends Controller
             ->selectRaw('c.id, c.name, c.phone, c.segment, c.source, COUNT(o.id) as orders_count, MAX(o.ordered_at) as last_order')
             ->paginate(25)->withQueryString();
 
-        return view('customers.index', ['customers' => $customers, 'search' => $search, 'canWrite' => $request->user()->hasRole('admin'), 'segments' => OrderRequest::CUSTOMER_TYPES]);
+        return view('customers.index', ['customers' => $customers, 'search' => $search, 'canWrite' => $request->user()->hasRole('admin', 'sekretaris'), 'segments' => OrderRequest::CUSTOMER_TYPES]);
     }
 
     public function create(Request $request): View
@@ -85,10 +85,10 @@ class CustomerController extends Controller
             $request->merge(['phone' => Site::normalizePhone((string) $request->input('phone'))]);
         }
         $data = $request->validate([
-            'name'    => ['required', 'string', 'max:255'],
-            'phone'   => ['nullable', 'regex:/^628[0-9]{7,12}$/'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'regex:/^628[0-9]{7,12}$/'],
             'segment' => ['required', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
-            'notes'   => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ], ['phone.regex' => 'Nomor WhatsApp harus diawali 08, 62, atau +62, contoh 081234567890.']);
 
         if (! empty($data['phone']) && DB::table('customers')->where('phone', $data['phone'])->whereNull('deleted_at')

@@ -37,25 +37,25 @@ class ContentCmsTest extends TestCase
     }
 
     public function test_only_admin_can_use_cms(): void
-{
-    $uris = ['/admin/layanan', '/admin/portofolio', '/admin/testimoni', '/admin/konten'];
+    {
+        $uris = ['/admin/layanan', '/admin/portofolio', '/admin/testimoni', '/admin/konten'];
 
-    // Tamu dulu, sebelum ada pengguna yang login di tes ini
-    foreach ($uris as $uri) {
-        $this->get($uri)->assertRedirect();
+        // Tamu dulu, sebelum ada pengguna yang login di tes ini
+        foreach ($uris as $uri) {
+            $this->get($uri)->assertRedirect();
+        }
+
+        foreach ($uris as $uri) {
+            $this->as('ifan@desaininaja.com')->get($uri)->assertForbidden();   // bendahara
+            $this->as('fadila@desaininaja.com')->get($uri)->assertForbidden(); // karyawan
+            $this->admin()->get($uri)->assertOk();
+        }
+
+        $this->as('fadila@desaininaja.com')
+            ->post('/admin/testimoni', ['client_name' => 'x', 'content' => 'y', 'is_published' => 1])
+            ->assertForbidden();
+        $this->assertSame(1, Testimonial::count()); // tidak ada testimoni baru yang lolos (hanya milik Bos Rizky)
     }
-
-    foreach ($uris as $uri) {
-        $this->as('ifan@desaininaja.com')->get($uri)->assertForbidden();   // bendahara
-        $this->as('fadila@desaininaja.com')->get($uri)->assertForbidden(); // karyawan
-        $this->admin()->get($uri)->assertOk();
-    }
-
-    $this->as('fadila@desaininaja.com')
-        ->post('/admin/testimoni', ['client_name' => 'x', 'content' => 'y', 'is_published' => 1])
-        ->assertForbidden();
-    $this->assertSame(1, Testimonial::count()); // tidak ada testimoni baru yang lolos (hanya milik Bos Rizky)
-}
 
     public function test_price_change_shows_on_website_and_is_audited(): void
     {
@@ -164,27 +164,27 @@ class ContentCmsTest extends TestCase
     public function test_only_admin_can_edit_and_reset_main_website_content(): void
     {
         $payload = [
-            'whatsapp'              => '081234567890',
-            'instagram'             => 'desainin_.aja',
-            'email'                 => 'halo@desaininaja.com',
-            'city'                  => 'Banyumas',
-            'hero_title'            => 'Desain Cepat dan Berkarakter.',
-            'hero_subtitle'         => 'Solusi visual untuk brand lokal',
-            'hero_cta_text'         => 'Mulai Pesan Sekarang',
-            'home_services_title'   => 'Pilih Layanan Terbaik',
-            'home_cta_title'        => 'Butuh Desain Hari Ini?',
-            'footer_tagline'        => 'Studio desain kreatif dari {city}.',
-            'about_title'           => 'Tentang Tim DesaininAja',
-            'about_text'            => 'Kami membantu UMKM tampil menonjol.',
-            'pricing_terms_items'   => "DP 50% di awal.\nRevisi maksimal 3 kali.",
-            'home_steps'            => [
+            'whatsapp' => '081234567890',
+            'instagram' => 'desainin_.aja',
+            'email' => 'halo@desaininaja.com',
+            'city' => 'Banyumas',
+            'hero_title' => 'Desain Cepat dan Berkarakter.',
+            'hero_subtitle' => 'Solusi visual untuk brand lokal',
+            'hero_cta_text' => 'Mulai Pesan Sekarang',
+            'home_services_title' => 'Pilih Layanan Terbaik',
+            'home_cta_title' => 'Butuh Desain Hari Ini?',
+            'footer_tagline' => 'Studio desain kreatif dari {city}.',
+            'about_title' => 'Tentang Tim DesaininAja',
+            'about_text' => 'Kami membantu UMKM tampil menonjol.',
+            'pricing_terms_items' => "DP 50% di awal.\nRevisi maksimal 3 kali.",
+            'home_steps' => [
                 ['title' => '1. Konsultasi', 'text' => 'Diskusikan kebutuhan Anda.'],
                 ['title' => '2. Bayar DP', 'text' => 'Gunakan QRIS dinamis.'],
             ],
-            'about_team'            => [
+            'about_team' => [
                 ['name' => 'Raka Pratama', 'initials' => 'RP', 'role' => 'Lead Designer'],
             ],
-            'how_steps'             => [
+            'how_steps' => [
                 ['title' => 'Kirim Brief', 'text' => 'Isi form pemesanan online.'],
             ],
         ];
@@ -212,8 +212,9 @@ class ContentCmsTest extends TestCase
             ->assertOk()
             ->assertSee('Tentang Tim DesaininAja')
             ->assertSee('Kami membantu UMKM tampil menonjol.')
-            ->assertSee('Raka Pratama')
-            ->assertSee('Lead Designer');
+            ->assertSee('Della Agnesica P.')
+            ->assertDontSee('Raka Pratama')
+            ->assertDontSee('Lead Designer');
 
         $this->get('/cara-pemesanan')
             ->assertOk()

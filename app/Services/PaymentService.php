@@ -39,7 +39,7 @@ class PaymentService
 
     public function record(Order $order, array $data, User $by, ?UploadedFile $proof = null, ?string $copyProofFrom = null): Payment
     {
-        if (! $by->hasRole('admin', 'bendahara')) {
+        if (! $by->hasRole('admin', 'sekretaris', 'bendahara')) {
             throw new AuthorizationException('Peran Anda tidak boleh mencatat pembayaran.');
         }
 
@@ -47,7 +47,7 @@ class PaymentService
         $stored = $proof?->store('proofs/payments', 'local');
         if (! $stored && $copyProofFrom && Storage::disk('local')->exists($copyProofFrom)) {
             $ext = pathinfo($copyProofFrom, PATHINFO_EXTENSION) ?: 'jpg';
-            $target = 'proofs/payments/' . uniqid('qris_', true) . '.' . $ext;
+            $target = 'proofs/payments/'.uniqid('qris_', true).'.'.$ext;
             if (Storage::disk('local')->copy($copyProofFrom, $target)) {
                 $stored = $target;
             }
@@ -67,13 +67,13 @@ class PaymentService
                     throw ValidationException::withMessages(['amount' => 'Pesanan ini sudah lunas.']);
                 }
                 if (DB::table('payments')->where('order_id', $order->id)->where('type', $type)->where('status', '!=', 'reversed')->exists()) {
-                    throw ValidationException::withMessages(['type' => self::TYPES[$type] . ' untuk pesanan ini sudah tercatat. Jika salah catat, admin bisa membalikkannya dulu.']);
+                    throw ValidationException::withMessages(['type' => self::TYPES[$type].' untuk pesanan ini sudah tercatat. Jika salah catat, admin bisa membalikkannya dulu.']);
                 }
                 if ($type === 'dp' && $amount > $remaining) {
-                    throw ValidationException::withMessages(['amount' => 'DP melebihi sisa tagihan Rp' . number_format($remaining, 0, ',', '.') . '.']);
+                    throw ValidationException::withMessages(['amount' => 'DP melebihi sisa tagihan Rp'.number_format($remaining, 0, ',', '.').'.']);
                 }
                 if ($type === 'pelunasan' && $amount !== $remaining) {
-                    throw ValidationException::withMessages(['amount' => 'Nominal pelunasan harus sama dengan sisa tagihan Rp' . number_format($remaining, 0, ',', '.') . '.']);
+                    throw ValidationException::withMessages(['amount' => 'Nominal pelunasan harus sama dengan sisa tagihan Rp'.number_format($remaining, 0, ',', '.').'.']);
                 }
 
                 $payment = Payment::create([
@@ -104,7 +104,7 @@ class PaymentService
     /** Membalik pembayaran (salah catat atau pengembalian dana): baris kas dibalik, pembayaran ditandai reversed. */
     public function reverse(Payment $payment, User $by, string $reason): Payment
     {
-        if (! $by->hasRole('admin')) {
+        if (! $by->hasRole('admin', 'sekretaris')) {
             throw new AuthorizationException('Hanya admin yang boleh membalik pembayaran.');
         }
 

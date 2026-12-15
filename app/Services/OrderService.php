@@ -16,16 +16,16 @@ use Illuminate\Validation\ValidationException;
 class OrderService
 {
     public const STATUSES = [
-        'calon_pesanan'       => 'Calon pesanan',
+        'calon_pesanan' => 'Calon pesanan',
         'menunggu_konfirmasi' => 'Menunggu konfirmasi',
-        'menunggu_dp'         => 'Menunggu DP',
+        'menunggu_dp' => 'Menunggu DP',
         'menunggu_pengerjaan' => 'Menunggu pengerjaan',
-        'sedang_dikerjakan'   => 'Sedang dikerjakan',
-        'menunggu_qc'         => 'Menunggu quality control',
-        'menunggu_revisi'     => 'Menunggu revisi',
-        'menunggu_pelunasan'  => 'Menunggu pelunasan',
-        'selesai'             => 'Selesai',
-        'dibatalkan'          => 'Dibatalkan',
+        'sedang_dikerjakan' => 'Sedang dikerjakan',
+        'menunggu_qc' => 'Menunggu quality control',
+        'menunggu_revisi' => 'Menunggu revisi',
+        'menunggu_pelunasan' => 'Menunggu pelunasan',
+        'selesai' => 'Selesai',
+        'dibatalkan' => 'Dibatalkan',
     ];
 
     public const MAX_REVISIONS = 3;
@@ -36,21 +36,21 @@ class OrderService
     private const EDITABLE_STATUSES = ['calon_pesanan', 'menunggu_konfirmasi', 'menunggu_dp'];
 
     private const FLOW = [
-        'calon_pesanan'       => ['menunggu_konfirmasi', 'menunggu_dp', 'menunggu_pengerjaan', 'dibatalkan'],
+        'calon_pesanan' => ['menunggu_konfirmasi', 'menunggu_dp', 'menunggu_pengerjaan', 'dibatalkan'],
         'menunggu_konfirmasi' => ['menunggu_dp', 'menunggu_pengerjaan', 'dibatalkan'],
-        'menunggu_dp'         => ['menunggu_pengerjaan', 'dibatalkan'],
+        'menunggu_dp' => ['menunggu_pengerjaan', 'dibatalkan'],
         'menunggu_pengerjaan' => ['sedang_dikerjakan', 'dibatalkan'],
-        'sedang_dikerjakan'   => ['menunggu_qc', 'dibatalkan'],
-        'menunggu_qc'         => ['sedang_dikerjakan', 'menunggu_revisi', 'menunggu_pelunasan', 'dibatalkan'],
-        'menunggu_revisi'     => ['sedang_dikerjakan', 'dibatalkan'],
-        'menunggu_pelunasan'  => ['selesai', 'dibatalkan'],
+        'sedang_dikerjakan' => ['menunggu_qc', 'dibatalkan'],
+        'menunggu_qc' => ['sedang_dikerjakan', 'menunggu_revisi', 'menunggu_pelunasan', 'dibatalkan'],
+        'menunggu_revisi' => ['sedang_dikerjakan', 'dibatalkan'],
+        'menunggu_pelunasan' => ['selesai', 'dibatalkan'],
     ];
 
     /** Langkah yang boleh dilakukan desainer pada pesanannya sendiri. */
     private const DESIGNER_FLOW = [
         'menunggu_pengerjaan' => ['sedang_dikerjakan'],
-        'sedang_dikerjakan'   => ['menunggu_qc'],
-        'menunggu_revisi'     => ['sedang_dikerjakan'],
+        'sedang_dikerjakan' => ['menunggu_qc'],
+        'menunggu_revisi' => ['sedang_dikerjakan'],
     ];
 
     public function __construct(private PaymentService $payments) {}
@@ -64,7 +64,7 @@ class OrderService
 
     public function allowedNext(Order $order, User $by): array
     {
-        if ($by->hasRole('admin')) {
+        if ($by->hasRole('admin', 'sekretaris')) {
             $next = self::FLOW[$order->status] ?? [];
         } elseif ($by->hasRole('karyawan') && $order->designer_id && (int) $order->designer_id === (int) $by->employee?->id) {
             $next = self::DESIGNER_FLOW[$order->status] ?? [];
@@ -119,21 +119,21 @@ class OrderService
                 : null;
 
             $order = Order::create([
-                'order_no'       => 'TMP-' . Str::random(20), // diganti segera dengan nomor dari id (unik tanpa balapan)
-                'customer_id'    => $this->resolveCustomer($data, $from),
-                'designer_id'    => $data['designer_id'] ?? null,
-                'status'         => $data['status'],
-                'ordered_at'     => now()->toDateString(),
-                'deadline_at'    => $this->deadline($data['deadline'] ?? null),
-                'brief'          => $data['brief'] ?? null,
-                'total_price'    => $totalPrice,
-                'dp_amount'      => $dpAmount,
-                'public_token'   => Str::random(32),
-                'is_express'     => $express,
+                'order_no' => 'TMP-'.Str::random(20), // diganti segera dengan nomor dari id (unik tanpa balapan)
+                'customer_id' => $this->resolveCustomer($data, $from),
+                'designer_id' => $data['designer_id'] ?? null,
+                'status' => $data['status'],
+                'ordered_at' => now()->toDateString(),
+                'deadline_at' => $this->deadline($data['deadline'] ?? null),
+                'brief' => $data['brief'] ?? null,
+                'total_price' => $totalPrice,
+                'dp_amount' => $dpAmount,
+                'public_token' => Str::random(32),
+                'is_express' => $express,
                 'revision_count' => 0,
-                'source'         => $from ? 'web' : 'manual',
-                'is_historical'  => false,
-                'created_by'     => $by->id,
+                'source' => $from ? 'web' : 'manual',
+                'is_historical' => false,
+                'created_by' => $by->id,
             ]);
             $order->update(['order_no' => sprintf('DA-%s-%04d', now()->format('Y'), $order->id)]);
             $this->insertItems($order->id, $items);
@@ -160,7 +160,7 @@ class OrderService
             $attrs = [
                 'designer_id' => $data['designer_id'] ?? null,
                 'deadline_at' => $this->deadline($data['deadline'] ?? null),
-                'brief'       => $data['brief'] ?? null,
+                'brief' => $data['brief'] ?? null,
             ];
             $items = null;
             $effectiveTotal = (int) $order->total_price;
@@ -195,7 +195,7 @@ class OrderService
 
             if (! in_array($to, $this->allowedNext($order, $by), true)) {
                 $message = $to === 'menunggu_revisi' && (int) $order->revision_count >= self::MAX_REVISIONS
-                    ? 'Batas ' . self::MAX_REVISIONS . ' revisi mayor sudah tercapai.'
+                    ? 'Batas '.self::MAX_REVISIONS.' revisi mayor sudah tercapai.'
                     : 'Perubahan status ini tidak diizinkan.';
                 throw ValidationException::withMessages(['status' => $message]);
             }
@@ -235,12 +235,12 @@ class OrderService
     private function buildItems(array $rows, bool $express): Collection
     {
         $items = collect($rows)->map(fn ($r) => [
-            'service_id'  => (int) $r['service_id'],
+            'service_id' => (int) $r['service_id'],
             'description' => $r['description'] ?? null,
-            'qty'         => (int) $r['qty'],
-            'unit_price'  => (int) $r['unit_price'],
-            'is_express'  => false,
-            'subtotal'    => (int) $r['qty'] * (int) $r['unit_price'],
+            'qty' => (int) $r['qty'],
+            'unit_price' => (int) $r['unit_price'],
+            'is_express' => false,
+            'subtotal' => (int) $r['qty'] * (int) $r['unit_price'],
         ]);
 
         if ($express) {
@@ -275,10 +275,10 @@ class OrderService
         }
 
         return (int) DB::table('customers')->insertGetId([
-            'name'       => $data['new_name'],
-            'phone'      => $phone,
-            'segment'    => $data['new_segment'] ?? 'umum',
-            'source'     => $from ? 'web' : 'manual',
+            'name' => $data['new_name'],
+            'phone' => $phone,
+            'segment' => $data['new_segment'] ?? 'umum',
+            'source' => $from ? 'web' : 'manual',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

@@ -5,10 +5,25 @@
         'admin' => [
             ['Dashboard', url('/admin'), 'admin'],
             ['Notifikasi', route('admin.notifications.index'), 'admin/notifikasi*'],
+            ['Persetujuan Sekretaris', route('admin.approvals.index'), 'admin/persetujuan*'],
             ['Permintaan website', route('admin.requests.index'), 'admin/permintaan*'],
             ['Pesanan', route('orders.index'), 'pesanan*'],
             ['Pelanggan', route('customers.index'), 'pelanggan*'],
-            ['Akun tim & karyawan', route('admin.accounts.index'), 'admin/akun*'],
+            ['Akun Tim & Peran', route('admin.accounts.index'), 'admin/akun*'],
+            ['Keuangan', route('finance.index'), 'keuangan*'],
+            ['QRIS dinamis', route('admin.qris.edit'), 'admin/qris*'],
+            ['Layanan dan harga', route('admin.services.index'), 'admin/layanan*'],
+            ['Portofolio', route('admin.portfolio.index'), 'admin/portofolio*'],
+            ['Testimoni', route('admin.testimonials.index'), 'admin/testimoni*'],
+            ['Isi web utama & kontak', route('admin.content.edit'), 'admin/konten*'],
+        ],
+        'sekretaris' => [
+            ['Dashboard', url('/admin'), 'admin'],
+            ['Notifikasi', route('admin.notifications.index'), 'admin/notifikasi*'],
+            ['Permintaan website', route('admin.requests.index'), 'admin/permintaan*'],
+            ['Pesanan', route('orders.index'), 'pesanan*'],
+            ['Pelanggan', route('customers.index'), 'pelanggan*'],
+            ['Akun Tim & Peran', route('admin.accounts.index'), 'admin/akun*'],
             ['Keuangan', route('finance.index'), 'keuangan*'],
             ['QRIS dinamis', route('admin.qris.edit'), 'admin/qris*'],
             ['Layanan dan harga', route('admin.services.index'), 'admin/layanan*'],
@@ -29,9 +44,10 @@
         ],
         default => [],
     };
-    $newRequests = $role === 'admin' ? \App\Models\OrderRequest::where('status', 'baru')->count() : 0;
-    $pendingQris = in_array($role, ['admin', 'bendahara'], true) ? \App\Models\PaymentConfirmation::where('status', 'pending')->count() : 0;
-    $adminUnreadCount = $role === 'admin' ? \App\Models\AdminNotification::unread()->count() : 0;
+    $newRequests = in_array($role, ['admin', 'sekretaris'], true) ? \App\Models\OrderRequest::where('status', 'baru')->count() : 0;
+    $pendingQris = in_array($role, ['admin', 'sekretaris', 'bendahara'], true) ? \App\Models\PaymentConfirmation::where('status', 'pending')->count() : 0;
+    $adminUnreadCount = in_array($role, ['admin', 'sekretaris'], true) ? \App\Models\AdminNotification::unread()->count() : 0;
+    $pendingApprovalCount = $role === 'admin' ? \App\Models\SecretaryApprovalRequest::where('status', 'pending')->count() : 0;
     $isDashboardRoute = request()->is('admin', 'bendahara', 'karyawan');
 @endphp
 <!DOCTYPE html>
@@ -56,7 +72,7 @@
                 <img src="{{ asset('images/logo-desaininaja.png') }}" alt="Logo DesaininAja" class="size-11 rounded-full bg-white object-cover">
                 <div>
                     <span class="block font-display text-[19px] font-extrabold leading-tight text-white">Desainin<span class="text-[#FEC93B]">Aja</span></span>
-                    <span class="block text-[11px] font-medium capitalize text-[#72C1CB]">{{ $role }}</span>
+                    <span class="block text-[11px] font-medium text-[#72C1CB]">{{ $user?->role?->label ?? $role }}</span>
                 </div>
             </a>
             <a href="{{ route('public.home') }}" class="inline-flex items-center gap-1 rounded-lg bg-[#1F3272] px-2.5 py-1.5 text-xs font-semibold text-[#FEC93B] md:hidden">Web</a>
@@ -77,6 +93,12 @@
                             'bg-[#14214A] text-[#FEC93B]' => $active,
                             'bg-rose-500 text-white' => ! $active,
                         ])>{{ $adminUnreadCount }}</span>
+                    @elseif ($label === 'Persetujuan Sekretaris' && $pendingApprovalCount > 0)
+                        <span @class([
+                            'ml-2 rounded-full px-2 py-0.5 text-xs font-bold',
+                            'bg-[#14214A] text-[#FEC93B]' => $active,
+                            'bg-rose-500 text-white' => ! $active,
+                        ])>{{ $pendingApprovalCount }}</span>
                     @elseif ($label === 'Permintaan website' && $newRequests > 0)
                         <span @class([
                             'ml-2 rounded-full px-2 py-0.5 text-xs font-bold',
@@ -92,6 +114,12 @@
                     @endif
                 </a>
             @endforeach
+
+            <a href="{{ route('profile.edit') }}" @class([
+                'block whitespace-nowrap rounded-[12px] px-4 py-2.5 text-sm transition-colors',
+                'bg-[#FEC93B] font-extrabold text-[#14214A]' => request()->is('akun-saya'),
+                'text-[#C9D3EC] hover:bg-[#1F3272] hover:text-white' => ! request()->is('akun-saya'),
+            ])>Pengaturan akun</a>
 
             <a href="{{ url('/password') }}" @class([
                 'block whitespace-nowrap rounded-[12px] px-4 py-2.5 text-sm transition-colors',
@@ -124,7 +152,7 @@
                     <h1 class="mt-0.5 font-display text-[26px] font-extrabold text-[#14214A]">@yield('heading')</h1>
                 </div>
                 <div class="flex items-center gap-2.5">
-                    @if ($role === 'admin')
+                    @if (in_array($role, ['admin', 'sekretaris'], true))
                         @include('admin.notifications._bell', ['adminUnreadCount' => $adminUnreadCount])
                     @endif
                     <a href="{{ route('public.home') }}" class="inline-flex items-center gap-1.5 rounded-[12px] border border-[#DDE3F0] bg-white px-3.5 py-2 text-xs font-bold text-[#14214A] shadow-xs transition-colors hover:border-[#14214A]">
@@ -143,7 +171,7 @@
     </main>
 </div>
 
-@if ($role === 'admin')
+@if (in_array($role, ['admin', 'sekretaris'], true))
     <div id="admin-notif-toasts" class="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite"></div>
     <script>
         (function () {

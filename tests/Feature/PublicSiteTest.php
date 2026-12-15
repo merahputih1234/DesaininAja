@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\OrderRequest;
 use App\Models\PortfolioItem;
 use App\Models\User;
+use Database\Seeders\PublicContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PublicSiteTest extends TestCase
@@ -40,6 +42,26 @@ class PublicSiteTest extends TestCase
             $this->get($uri)->assertOk();
         }
         $this->get('/harga')->assertSee('Rp35.000', false);
+    }
+
+    public function test_about_page_lists_active_non_admin_accounts_and_their_photos(): void
+    {
+        Storage::fake('public');
+
+        $teamMember = $this->user('della@desaininaja.com');
+        $teamMember->forceFill(['avatar_path' => 'avatars/della.png'])->save();
+        Storage::disk('public')->put('avatars/della.png', 'test-image');
+
+        $inactive = $this->user('fadila@desaininaja.com');
+        $inactive->forceFill(['is_active' => false])->save();
+
+        $response = $this->get('/tentang')
+            ->assertOk()
+            ->assertSee($teamMember->name)
+            ->assertDontSee('Fakhriza Alwi')
+            ->assertDontSee($inactive->name);
+
+        $response->assertSee(Storage::disk('public')->url('avatars/della.png'), false);
     }
 
     public function test_order_form_creates_request_with_number_and_normalized_phone(): void
@@ -86,16 +108,16 @@ class PublicSiteTest extends TestCase
 
         $this->get('/admin/permintaan')->assertRedirect(); // tamu diarahkan ke login
         $this->actingAs($this->user('ifan@desaininaja.com'))->get('/admin/permintaan')->assertForbidden();
-        $this->actingAs($this->user('fadila@desaininaja.com'))->get('/admin/permintaan/' . $req->id)->assertForbidden();
+        $this->actingAs($this->user('fadila@desaininaja.com'))->get('/admin/permintaan/'.$req->id)->assertForbidden();
 
         $admin = $this->user('fakhriza@desaininaja.com');
         $this->actingAs($admin)->get('/admin/permintaan')->assertOk()->assertSee($req->request_no);
-        $this->actingAs($admin)->patch('/admin/permintaan/' . $req->id, ['status' => 'dihubungi', 'admin_note' => 'Sudah chat'])->assertRedirect();
+        $this->actingAs($admin)->patch('/admin/permintaan/'.$req->id, ['status' => 'dihubungi', 'admin_note' => 'Sudah chat'])->assertRedirect();
         $this->assertSame('dihubungi', $req->fresh()->status);
         $this->assertSame($admin->id, $req->fresh()->handled_by);
 
         // Status 'dijadikan_pesanan' tidak boleh diset manual dari sini
-        $this->actingAs($admin)->patch('/admin/permintaan/' . $req->id, ['status' => 'dijadikan_pesanan'])->assertSessionHasErrors('status');
+        $this->actingAs($admin)->patch('/admin/permintaan/'.$req->id, ['status' => 'dijadikan_pesanan'])->assertSessionHasErrors('status');
     }
 
     public function test_seeded_content_respects_publish_flag_and_is_idempotent(): void
@@ -108,7 +130,7 @@ class PublicSiteTest extends TestCase
 
         // Seeder ulang tidak menggandakan data dan tidak menimpa keputusan admin
         PortfolioItem::where('title', 'Banner Toko Imam')->update(['is_published' => true]);
-        $this->seed(\Database\Seeders\PublicContentSeeder::class);
+        $this->seed(PublicContentSeeder::class);
         $this->assertSame(5, PortfolioItem::count());
         $this->assertTrue(PortfolioItem::where('title', 'Banner Toko Imam')->value('is_published'));
         $this->get('/portofolio')->assertSee('Banner Toko Imam');

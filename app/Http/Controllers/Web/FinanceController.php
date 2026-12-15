@@ -25,7 +25,7 @@ class FinanceController extends Controller
 
     private function financeOnly(Request $request): void
     {
-        abort_unless($request->user()->hasRole('admin', 'bendahara'), 403);
+        abort_unless($request->user()->hasRole('admin', 'sekretaris', 'bendahara'), 403);
     }
 
     /** Buku kas dan ringkasan (semua / bulanan / tahunan): admin dan bendahara. */
@@ -62,17 +62,17 @@ class FinanceController extends Controller
             ->all();
 
         return view('finance.index', [
-            'summary'        => $this->ledger->summary($meta['from'], $meta['to']),
-            'rows'           => $rows,
-            'reversed'       => DB::table('financial_transactions')->whereNotNull('reverses_id')->pluck('reverses_id')->flip(),
-            'pending'        => FinancialTransaction::where('status', 'pending')->count(),
-            'status'         => $status,
-            'period'         => $meta['period'],
-            'month'          => $meta['month'],
-            'year'           => $meta['year'],
-            'periodLabel'    => $meta['label'],
+            'summary' => $this->ledger->summary($meta['from'], $meta['to']),
+            'rows' => $rows,
+            'reversed' => DB::table('financial_transactions')->whereNotNull('reverses_id')->pluck('reverses_id')->flip(),
+            'pending' => FinancialTransaction::where('status', 'pending')->count(),
+            'status' => $status,
+            'period' => $meta['period'],
+            'month' => $meta['month'],
+            'year' => $meta['year'],
+            'periodLabel' => $meta['label'],
             'availableYears' => $years,
-            'isAdmin'        => $request->user()->hasRole('admin'),
+            'isAdmin' => $request->user()->hasRole('admin', 'sekretaris'),
         ]);
     }
 
@@ -82,8 +82,8 @@ class FinanceController extends Controller
         $this->financeOnly($request);
         $data = $request->validate([
             'period' => ['nullable', Rule::in(['all', 'monthly', 'yearly'])],
-            'month'  => ['nullable', 'integer', 'min:1', 'max:12'],
-            'year'   => ['nullable', 'integer', 'min:2020', 'max:2100'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'year' => ['nullable', 'integer', 'min:2020', 'max:2100'],
         ]);
 
         $file = $exporter->generate(
@@ -93,9 +93,9 @@ class FinanceController extends Controller
         );
 
         return response($file['content'], 200, [
-            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $file['filename'] . '"',
-            'Cache-Control'       => 'no-store, no-cache',
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$file['filename'].'"',
+            'Cache-Control' => 'no-store, no-cache',
         ]);
     }
 
@@ -113,9 +113,9 @@ class FinanceController extends Controller
     public function create(Request $request): View
     {
         return view('finance.form', [
-            'kinds'      => $request->user()->hasRole('admin') ? self::KINDS : ['expense' => self::KINDS['expense']],
+            'kinds' => $request->user()->hasRole('admin', 'sekretaris') ? self::KINDS : ['expense' => self::KINDS['expense']],
             'categories' => DB::table('expense_categories')->orderBy('name')->get(),
-            'methods'    => PaymentService::METHODS,
+            'methods' => PaymentService::METHODS,
             'isKaryawan' => $request->user()->hasRole('karyawan'),
         ]);
     }
@@ -124,20 +124,20 @@ class FinanceController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'category'            => ['required', Rule::in(array_keys(self::KINDS))],
-            'transaction_date'    => ['required', 'date', 'before_or_equal:today'],
-            'amount'              => ['required', 'integer', 'min:1', 'max:100000000'],
+            'category' => ['required', Rule::in(array_keys(self::KINDS))],
+            'transaction_date' => ['required', 'date', 'before_or_equal:today'],
+            'amount' => ['required', 'integer', 'min:1', 'max:100000000'],
             'expense_category_id' => ['required_if:category,expense', 'nullable', 'integer', 'exists:expense_categories,id'],
-            'method'              => ['nullable', Rule::in(array_keys(PaymentService::METHODS))],
-            'counterparty'        => ['nullable', 'string', 'max:255'],
-            'description'         => ['required', 'string', 'max:500'],
-            'proof'               => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
-            '_once'               => ['required', 'string', 'max:64'],
+            'method' => ['nullable', Rule::in(array_keys(PaymentService::METHODS))],
+            'counterparty' => ['nullable', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:500'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            '_once' => ['required', 'string', 'max:64'],
         ], [
             'transaction_date.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
-            'expense_category_id.required_if'  => 'Pilih kategori pengeluaran.',
-            'proof.max'                        => 'Ukuran bukti maksimal 5 MB.',
-            'proof.mimes'                      => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
+            'expense_category_id.required_if' => 'Pilih kategori pengeluaran.',
+            'proof.max' => 'Ukuran bukti maksimal 5 MB.',
+            'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
         ]);
 
         $stored = $request->file('proof')?->store('proofs/expenses', 'local'); // disk privat
@@ -168,7 +168,7 @@ class FinanceController extends Controller
 
     public function approve(Request $request, int $transaction): RedirectResponse
     {
-        abort_unless($request->user()->hasRole('admin'), 403);
+        abort_unless($request->user()->hasRole('admin', 'sekretaris'), 403);
         $t = $this->ledger->approve(FinancialTransaction::findOrFail($transaction), $request->user());
 
         return back()->with('status', "{$t->txn_no} disetujui dan masuk ke kas.");
@@ -176,7 +176,7 @@ class FinanceController extends Controller
 
     public function reject(Request $request, int $transaction): RedirectResponse
     {
-        abort_unless($request->user()->hasRole('admin'), 403);
+        abort_unless($request->user()->hasRole('admin', 'sekretaris'), 403);
         $t = $this->ledger->reject(FinancialTransaction::findOrFail($transaction), $request->user());
 
         return back()->with('status', "{$t->txn_no} ditolak.");
@@ -184,7 +184,7 @@ class FinanceController extends Controller
 
     public function reverse(Request $request, int $transaction): RedirectResponse
     {
-        abort_unless($request->user()->hasRole('admin'), 403);
+        abort_unless($request->user()->hasRole('admin', 'sekretaris'), 403);
         $t = FinancialTransaction::findOrFail($transaction);
         $data = $request->validate(['reason' => ['required', 'string', 'max:200']], ['reason.required' => 'Alasan pembalikan wajib diisi.']);
 
@@ -202,7 +202,7 @@ class FinanceController extends Controller
     {
         $t = FinancialTransaction::findOrFail($transaction);
         $user = $request->user();
-        abort_unless($user->hasRole('admin', 'bendahara') || (int) $t->created_by === (int) $user->id, 403);
+        abort_unless($user->hasRole('admin', 'sekretaris', 'bendahara') || (int) $t->created_by === (int) $user->id, 403);
         abort_unless($t->proof_path && Storage::disk('local')->exists($t->proof_path), 404);
 
         return Storage::disk('local')->response($t->proof_path, null, ['X-Content-Type-Options' => 'nosniff']);

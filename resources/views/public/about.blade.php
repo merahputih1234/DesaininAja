@@ -11,18 +11,28 @@
 @endsection
 
 @section('content')
-@php
-    $teamColors = ['bg-sun text-ink', 'bg-[#e4e8f8] text-ink', 'bg-aqua text-ink', 'bg-coral text-ink', 'bg-mist text-ink'];
-@endphp
 <section class="pub-wrap py-12">
     <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-6">
-        @foreach (Site::list('about_team') as $idx => $member)
+        @forelse ($teamMembers as $idx => $member)
+            @php
+                $initials = collect(preg_split('/\s+/', trim($member->name)) ?: [])
+                    ->filter()
+                    ->take(2)
+                    ->map(fn ($part) => mb_substr($part, 0, 1))
+                    ->implode('');
+            @endphp
             <div data-reveal="scale" data-reveal-delay="{{ ($idx % 5) * 80 }}" class="group">
-                <div class="pub-card-hover flex aspect-square w-full items-center justify-center rounded-[20px] font-display text-4xl font-extrabold {{ $teamColors[$idx % count($teamColors)] }}" aria-hidden="true">{{ $member['initials'] ?? 'DA' }}</div>
-                <h2 class="mt-4 font-display text-xl font-extrabold tracking-tight">{{ $member['name'] ?? '' }}</h2>
-                <p class="mt-1 text-sm leading-relaxed text-ink/80">{{ $member['role'] ?? '' }}</p>
+                @if ($member->avatar_path)
+                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($member->avatar_path) }}" alt="Foto {{ $member->name }}" class="pub-card-hover aspect-square w-full rounded-[20px] object-cover">
+                @else
+                    <div class="pub-card-hover flex aspect-square w-full items-center justify-center rounded-[20px] bg-sun font-display text-4xl font-extrabold text-ink" aria-hidden="true">{{ mb_strtoupper($initials ?: 'DA') }}</div>
+                @endif
+                <h2 class="mt-4 font-display text-xl font-extrabold tracking-tight">{{ $member->name }}</h2>
+                <p class="mt-1 text-sm leading-relaxed text-ink/80">{{ $member->employee?->position ?: $member->role?->label }}</p>
             </div>
-        @endforeach
+        @empty
+            <p class="text-sm text-ink/70">Profil anggota tim akan ditampilkan di sini.</p>
+        @endforelse
     </div>
 </section>
 @endsection

@@ -8,6 +8,7 @@ use App\Models\OrderRequest;
 use App\Models\PaymentConfirmation;
 use App\Models\PortfolioItem;
 use App\Models\Testimonial;
+use App\Models\User;
 use App\Services\AdminNotificationService;
 use App\Services\AuditLogger;
 use App\Services\OrderService;
@@ -68,14 +69,24 @@ class PublicController extends Controller
         $testimonials = $this->testimonials();
 
         return view('public.home', [
-            'services'     => $this->activeServices(),
-            'expressFee'   => $this->expressFee(),
-            'testimonial'  => $testimonials->first(),
+            'services' => $this->activeServices(),
+            'expressFee' => $this->expressFee(),
+            'testimonial' => $testimonials->first(),
             'testimonials' => $testimonials->take(2),
         ]);
     }
 
-    public function about(): View { return view('public.about'); }
+    public function about(): View
+    {
+        $teamMembers = User::query()
+            ->with(['role', 'employee'])
+            ->where('is_active', true)
+            ->whereHas('role', fn ($query) => $query->where('name', '!=', 'admin'))
+            ->orderBy('name')
+            ->get();
+
+        return view('public.about', ['teamMembers' => $teamMembers]);
+    }
 
     public function services(): View
     {
@@ -99,16 +110,22 @@ class PublicController extends Controller
         return view('public.testimonials', ['testimonials' => $this->testimonials()]);
     }
 
-    public function howToOrder(): View { return view('public.how-to-order'); }
+    public function howToOrder(): View
+    {
+        return view('public.how-to-order');
+    }
 
-    public function contact(): View { return view('public.contact'); }
+    public function contact(): View
+    {
+        return view('public.contact');
+    }
 
     public function orderForm(Request $request): View
     {
         return view('public.order', [
-            'services'   => $this->activeServices(),
+            'services' => $this->activeServices(),
             'expressFee' => $this->expressFee(),
-            'selected'   => old('service_id', $request->integer('layanan') ?: null),
+            'selected' => old('service_id', $request->integer('layanan') ?: null),
         ]);
     }
 
@@ -120,29 +137,29 @@ class PublicController extends Controller
         }
 
         $data = $request->validate([
-            'name'           => ['required', 'string', 'max:100'],
-            'whatsapp'       => ['required', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
-            'email'          => ['nullable', 'email', 'max:150'],
-            'customer_type'  => ['required', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
-            'service_id'     => ['nullable', 'integer', Rule::exists('services', 'id')->whereNull('deleted_at')->where('is_active', true)->where('is_addon', false)],
-            'is_express'     => ['nullable', 'boolean'],
-            'deadline'       => ['nullable', 'date', 'after_or_equal:today'],
-            'brief'          => ['required', 'string', 'min:20', 'max:2000'],
+            'name' => ['required', 'string', 'max:100'],
+            'whatsapp' => ['required', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'customer_type' => ['required', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
+            'service_id' => ['nullable', 'integer', Rule::exists('services', 'id')->whereNull('deleted_at')->where('is_active', true)->where('is_addon', false)],
+            'is_express' => ['nullable', 'boolean'],
+            'deadline' => ['nullable', 'date', 'after_or_equal:today'],
+            'brief' => ['required', 'string', 'min:20', 'max:2000'],
             'reference_link' => ['nullable', 'url', 'max:255'],
         ], [
-            'whatsapp.regex'          => 'Nomor WhatsApp harus diawali 08, 62, atau +62, contoh 081234567890.',
-            'brief.min'               => 'Ceritakan kebutuhan desain minimal 20 karakter supaya kami bisa memperkirakan harga.',
+            'whatsapp.regex' => 'Nomor WhatsApp harus diawali 08, 62, atau +62, contoh 081234567890.',
+            'brief.min' => 'Ceritakan kebutuhan desain minimal 20 karakter supaya kami bisa memperkirakan harga.',
             'deadline.after_or_equal' => 'Deadline tidak boleh tanggal yang sudah lewat.',
         ]);
 
         $orderRequest = DB::transaction(function () use ($data, $request) {
             $model = OrderRequest::create([
                 ...$data,
-                'whatsapp'     => Site::normalizePhone($data['whatsapp']),
-                'is_express'   => (bool) ($data['is_express'] ?? false),
+                'whatsapp' => Site::normalizePhone($data['whatsapp']),
+                'is_express' => (bool) ($data['is_express'] ?? false),
                 'service_name' => isset($data['service_id']) ? DB::table('services')->where('id', $data['service_id'])->value('name') : null,
-                'status'       => 'baru',
-                'ip_address'   => $request->ip(),
+                'status' => 'baru',
+                'ip_address' => $request->ip(),
             ]);
             // Nomor dari id: unik tanpa risiko balapan.
             $model->update(['request_no' => sprintf('WEB-%s-%05d', now()->format('Y'), $model->id)]);
@@ -150,7 +167,7 @@ class PublicController extends Controller
             return $model;
         });
 
-        session()->put('public_authorized_requests.' . $orderRequest->request_no, true);
+        session()->put('public_authorized_requests.'.$orderRequest->request_no, true);
         AdminNotificationService::orderRequestReceived($orderRequest);
 
         return redirect()->route('public.order.success')
@@ -166,10 +183,10 @@ class PublicController extends Controller
         $waUrl = $waMessage ? Site::whatsappUrl($waMessage) : null;
 
         return view('public.order-success', [
-            'requestNo'      => $requestNo,
-            'orderRequest'   => $orderRequest,
-            'waMessage'      => $waMessage,
-            'waUrl'          => $waUrl,
+            'requestNo' => $requestNo,
+            'orderRequest' => $orderRequest,
+            'waMessage' => $waMessage,
+            'waUrl' => $waUrl,
             'autoRedirectWa' => (bool) session('auto_redirect_wa', false) && $waUrl !== null,
         ]);
     }
@@ -191,7 +208,7 @@ class PublicController extends Controller
             "Layanan: {$service}",
             "Express: {$express}",
             "Deadline: {$deadline}",
-            'Brief: ' . trim($req->brief),
+            'Brief: '.trim($req->brief),
         ];
 
         if (! empty($req->reference_link)) {
@@ -215,10 +232,10 @@ class PublicController extends Controller
     public function trackOrderLookup(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'kode'     => ['required', 'string', 'max:40'],
+            'kode' => ['required', 'string', 'max:40'],
             'whatsapp' => ['required', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
         ], [
-            'kode.required'  => 'Masukkan nomor permintaan (WEB-...) atau nomor pesanan (DA-...).',
+            'kode.required' => 'Masukkan nomor permintaan (WEB-...) atau nomor pesanan (DA-...).',
             'whatsapp.regex' => 'Nomor WhatsApp harus diawali 08, 62, atau +62.',
         ]);
 
@@ -240,7 +257,7 @@ class PublicController extends Controller
             }
 
             session()->put('public_track_request', $req->request_no);
-            session()->put('public_authorized_requests.' . $req->request_no, true);
+            session()->put('public_authorized_requests.'.$req->request_no, true);
 
             return redirect()->route('public.track.show', ['kode' => $req->request_no]);
         }
@@ -262,7 +279,7 @@ class PublicController extends Controller
         $code = strtoupper(trim((string) ($request->query('kode') ?: session('public_track_request', ''))));
         $authorized = $code !== '' && (
             session('public_track_request') === $code
-            || session('public_authorized_requests.' . $code) === true
+            || session('public_authorized_requests.'.$code) === true
         );
 
         if (! $authorized) {
@@ -309,35 +326,35 @@ class PublicController extends Controller
 
         $data = $request->validate([
             'payer_name' => ['required', 'string', 'max:100'],
-            'notes'      => ['nullable', 'string', 'max:500'],
-            'proof'      => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ], [
             'payer_name.required' => 'Nama pengirim / pemilik akun e-wallet wajib diisi.',
-            'proof.required'      => 'Unggah bukti pembayaran QRIS terlebih dahulu.',
-            'proof.mimes'         => 'Bukti harus berupa gambar (JPG, PNG, WEBP) atau PDF.',
-            'proof.max'           => 'Ukuran bukti maksimal 5 MB.',
+            'proof.required' => 'Unggah bukti pembayaran QRIS terlebih dahulu.',
+            'proof.mimes' => 'Bukti harus berupa gambar (JPG, PNG, WEBP) atau PDF.',
+            'proof.max' => 'Ukuran bukti maksimal 5 MB.',
         ]);
 
         $storedPath = $request->file('proof')->store('proofs/confirmations', 'local');
 
         $conf = PaymentConfirmation::create([
-            'order_id'     => $order->id,
-            'type'         => $payData['payType'],
-            'amount'       => $payData['payAmount'],
-            'fee_amount'   => $payData['qrisTotals']['fee_amount'] ?? 0,
-            'total_paid'   => $payData['qrisTotals']['total_amount'] ?? $payData['payAmount'],
-            'method'       => 'qris',
+            'order_id' => $order->id,
+            'type' => $payData['payType'],
+            'amount' => $payData['payAmount'],
+            'fee_amount' => $payData['qrisTotals']['fee_amount'] ?? 0,
+            'total_paid' => $payData['qrisTotals']['total_amount'] ?? $payData['payAmount'],
+            'method' => 'qris',
             'qris_payload' => $payData['qrisPayload'],
-            'payer_name'   => $data['payer_name'],
-            'notes'        => $data['notes'] ?? null,
-            'proof_path'   => $storedPath,
-            'status'       => 'pending',
+            'payer_name' => $data['payer_name'],
+            'notes' => $data['notes'] ?? null,
+            'proof_path' => $storedPath,
+            'status' => 'pending',
         ]);
 
         AuditLogger::log('payment_confirmation.submitted', $conf, null, [
-            'order_no'   => $order->order_no,
-            'type'       => $conf->type,
-            'amount'     => $conf->amount,
+            'order_no' => $order->order_no,
+            'type' => $conf->type,
+            'amount' => $conf->amount,
             'total_paid' => $conf->total_paid,
             'payer_name' => $conf->payer_name,
         ]);
@@ -396,23 +413,23 @@ class PublicController extends Controller
         $linkedRequest = OrderRequest::where('order_id', $order->id)->first();
 
         return [
-            'order'                  => $order,
-            'linkedRequest'          => $linkedRequest,
-            'items'                  => $items,
-            'paid'                   => $paid,
-            'remaining'              => $remaining,
-            'dpAmount'               => $dpAmount,
-            'priceConfirmed'         => $priceConfirmed,
-            'qrisReady'              => $qrisReady,
-            'canPayQris'             => $canPayQris,
-            'payType'                => $payType,
-            'payLabel'               => $payType === 'dp' ? 'DP' : 'Pelunasan',
-            'payAmount'              => $payAmount,
-            'qrisPayload'            => $qrisPayload,
-            'qrisTotals'             => $qrisTotals,
-            'qrisMeta'               => $qrisMeta,
-            'qrisInstructions'       => QrisSettings::get('qris_instructions', QrisSettings::DEFAULT_INSTRUCTIONS),
-            'confirmations'          => $confirmations,
+            'order' => $order,
+            'linkedRequest' => $linkedRequest,
+            'items' => $items,
+            'paid' => $paid,
+            'remaining' => $remaining,
+            'dpAmount' => $dpAmount,
+            'priceConfirmed' => $priceConfirmed,
+            'qrisReady' => $qrisReady,
+            'canPayQris' => $canPayQris,
+            'payType' => $payType,
+            'payLabel' => $payType === 'dp' ? 'DP' : 'Pelunasan',
+            'payAmount' => $payAmount,
+            'qrisPayload' => $qrisPayload,
+            'qrisTotals' => $qrisTotals,
+            'qrisMeta' => $qrisMeta,
+            'qrisInstructions' => QrisSettings::get('qris_instructions', QrisSettings::DEFAULT_INSTRUCTIONS),
+            'confirmations' => $confirmations,
             'hasPendingConfirmation' => $hasPending,
         ];
     }

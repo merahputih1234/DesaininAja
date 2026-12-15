@@ -13,7 +13,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, Notifiable, SoftDeletes;
 
-    protected $fillable = ['role_id', 'name', 'email', 'password', 'is_active'];
+    protected $fillable = ['role_id', 'name', 'email', 'password', 'is_active', 'whatsapp', 'avatar_path'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -44,7 +44,7 @@ class User extends Authenticatable
     public function homeRoute(): string
     {
         return match ($this->role?->name) {
-            'admin' => 'dashboard.admin',
+            'admin', 'sekretaris' => 'dashboard.admin',
             'bendahara' => 'dashboard.bendahara',
             default => 'dashboard.karyawan',
         };

@@ -49,7 +49,7 @@
         </div>
         <div class="relative flex flex-wrap gap-2.5">
             <a href="{{ route('orders.create') }}" class="rounded-[12px] bg-[#FEC93B] px-[18px] py-3 text-sm font-extrabold text-[#14214A] transition-colors hover:bg-[#FDB913]">+ Buat pesanan</a>
-            <a href="{{ route('admin.accounts.create') }}" class="rounded-[12px] bg-[#2A3F7E] px-[18px] py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#354E96]">+ Akun karyawan</a>
+            <a href="{{ route('admin.accounts.create') }}" class="rounded-[12px] bg-[#2A3F7E] px-[18px] py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#354E96]">+ Tambah akun</a>
             <a href="{{ route('admin.content.edit') }}" class="rounded-[12px] bg-[#2A3F7E] px-[18px] py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#354E96]">Edit isi web utama</a>
             <a href="{{ route('finance.index') }}" class="rounded-[12px] bg-[#2A3F7E] px-[18px] py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#354E96]">Buka buku kas</a>
         </div>

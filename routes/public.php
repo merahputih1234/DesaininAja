@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\Admin\NotificationController;
 use App\Http\Controllers\Web\Admin\OrderRequestController;
 use App\Http\Controllers\Web\Admin\PortfolioController;
 use App\Http\Controllers\Web\Admin\QrisController;
+use App\Http\Controllers\Web\Admin\SecretaryApprovalController;
 use App\Http\Controllers\Web\Admin\ServiceController;
 use App\Http\Controllers\Web\Admin\SiteContentController;
 use App\Http\Controllers\Web\Admin\StaffAccountController;
@@ -33,7 +34,7 @@ Route::controller(PublicController::class)->name('public.')->group(function () {
 });
 
 // Pengelolaan konten website, khusus admin (Tahap 4A dan 4B)
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin,sekretaris', 'secretary.approval'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/permintaan', [OrderRequestController::class, 'index'])->name('requests.index');
     Route::get('/permintaan/{orderRequest}', [OrderRequestController::class, 'show'])->name('requests.show');
     Route::patch('/permintaan/{orderRequest}', [OrderRequestController::class, 'update'])->name('requests.update');
@@ -63,4 +64,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/akun/{user}', [StaffAccountController::class, 'update'])->whereNumber('user')->name('accounts.update');
 });
 
-require __DIR__ . '/internal.php';
+Route::middleware(['auth', 'role:admin'])->prefix('admin/persetujuan')->name('admin.approvals.')->group(function () {
+    Route::get('/', [SecretaryApprovalController::class, 'index'])->name('index');
+    Route::get('/{approval}', [SecretaryApprovalController::class, 'show'])->whereNumber('approval')->name('show');
+    Route::post('/{approval}/setujui', [SecretaryApprovalController::class, 'approve'])->whereNumber('approval')->name('approve');
+    Route::post('/{approval}/tolak', [SecretaryApprovalController::class, 'reject'])->whereNumber('approval')->name('reject');
+});
+
+require __DIR__.'/internal.php';

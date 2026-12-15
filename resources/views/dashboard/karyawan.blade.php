@@ -1,6 +1,6 @@
 @extends('layouts.internal')
 @use('App\Support\Site')
-@section('title', 'Dashboard Karyawan')
+@section('title', 'Dashboard Tim')
 @section('heading', 'Halo, ' . auth()->user()->name)
 @section('content')
 @php

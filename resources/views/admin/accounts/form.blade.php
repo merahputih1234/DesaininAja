@@ -1,8 +1,8 @@
 @extends('layouts.internal')
-@section('title', $account ? 'Ubah akun tim' : 'Tambah akun karyawan')
-@section('heading', $account ? 'Ubah akun: ' . $account->name : 'Tambah akun karyawan')
+@section('title', $account ? 'Ubah akun' : 'Tambah akun')
+@section('heading', $account ? 'Ubah akun: ' . $account->name : 'Tambah akun')
 @section('content')
-<form method="POST" action="{{ $account ? route('admin.accounts.update', $account) : route('admin.accounts.store') }}" class="max-w-2xl space-y-5 rounded-2xl border border-navy-100 bg-white p-6">
+<form method="POST" enctype="multipart/form-data" action="{{ $account ? route('admin.accounts.update', $account) : route('admin.accounts.store') }}" class="max-w-2xl space-y-5 rounded-2xl border border-navy-100 bg-white p-6">
     @csrf
     @if ($account)
         @method('PUT')
@@ -34,8 +34,8 @@
         </div>
 
         <div>
-            <label for="position" class="label">Jabatan / Tugas</label>
-            <input id="position" name="position" value="{{ old('position', $account?->employee?->position ?? ($account ? '' : 'Desainer grafis')) }}" required maxlength="100" placeholder="Contoh: Desainer grafis" class="field">
+            <label for="position" class="label">Jabatan / Tugas <span class="font-normal text-navy-500">(opsional untuk Admin)</span></label>
+            <input id="position" name="position" value="{{ old('position', $account?->employee?->position ?? ($account ? '' : 'Desainer grafis')) }}" maxlength="100" placeholder="Contoh: Desainer grafis" class="field">
             @error('position')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
     </div>
@@ -43,7 +43,7 @@
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
             <label for="phone" class="label">No. WhatsApp <span class="font-normal text-navy-500">(opsional)</span></label>
-            <input id="phone" name="phone" value="{{ old('phone', $account?->employee?->phone) }}" inputmode="tel" placeholder="081234567890" class="field">
+            <input id="phone" name="phone" value="{{ old('phone', $account?->whatsapp ?? $account?->employee?->phone) }}" inputmode="tel" placeholder="081234567890" class="field">
             @error('phone')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
 
@@ -55,6 +55,17 @@
             </select>
             @error('is_active')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
+    </div>
+
+    <div>
+        <label for="photo" class="label">Foto akun <span class="font-normal text-navy-500">(opsional, JPG/PNG/WEBP maks. 2 MB)</span></label>
+        <div class="flex flex-wrap items-center gap-4">
+            @if ($account?->avatar_path)
+                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($account->avatar_path) }}" alt="Foto {{ $account->name }}" class="size-16 rounded-full object-cover">
+            @endif
+            <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="field max-w-md">
+        </div>
+        @error('photo')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
     </div>
 
     <div class="rounded-xl border border-navy-100 bg-navy-50/60 p-4">
