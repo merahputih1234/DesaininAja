@@ -62,10 +62,16 @@
         <div class="flex flex-wrap items-center gap-4">
             @if ($account?->avatar_path)
                 <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($account->avatar_path) }}" alt="Foto {{ $account->name }}" class="size-16 rounded-full object-cover">
+                <label class="inline-flex items-center gap-2 text-sm font-semibold text-rose-700">
+                    <input type="checkbox" name="remove_photo" value="1" @checked(old('remove_photo')) class="size-4 accent-rose-700">
+                    Hapus foto profil saat menyimpan
+                </label>
             @endif
             <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" class="field max-w-md">
         </div>
+        <p class="mt-1 text-xs text-navy-500">Pilih foto baru untuk mengganti foto saat ini, atau centang opsi hapus untuk mengosongkannya.</p>
         @error('photo')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
+        @error('remove_photo')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
     </div>
 
     <div class="rounded-xl border border-navy-100 bg-navy-50/60 p-4">

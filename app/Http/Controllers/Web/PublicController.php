@@ -81,7 +81,7 @@ class PublicController extends Controller
         $teamMembers = User::query()
             ->with(['role', 'employee'])
             ->where('is_active', true)
-            ->whereHas('role', fn ($query) => $query->where('name', '!=', 'admin'))
+            ->whereHas('role')
             ->orderBy('name')
             ->get();
 

@@ -44,10 +44,11 @@ class PublicSiteTest extends TestCase
         $this->get('/harga')->assertSee('Rp35.000', false);
     }
 
-    public function test_about_page_lists_active_non_admin_accounts_and_their_photos(): void
+    public function test_about_page_lists_active_accounts_including_admins_and_their_photos(): void
     {
         Storage::fake('public');
 
+        $admin = $this->user('fakhriza@desaininaja.com');
         $teamMember = $this->user('della@desaininaja.com');
         $teamMember->forceFill(['avatar_path' => 'avatars/della.png'])->save();
         Storage::disk('public')->put('avatars/della.png', 'test-image');
@@ -57,8 +58,9 @@ class PublicSiteTest extends TestCase
 
         $response = $this->get('/tentang')
             ->assertOk()
+            ->assertSee($admin->name)
+            ->assertSee('Owner')
             ->assertSee($teamMember->name)
-            ->assertDontSee('Fakhriza Alwi')
             ->assertDontSee($inactive->name);
 
         $response->assertSee(Storage::disk('public')->url('avatars/della.png'), false);

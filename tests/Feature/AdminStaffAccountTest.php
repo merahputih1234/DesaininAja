@@ -194,6 +194,76 @@ class AdminStaffAccountTest extends TestCase
         Storage::disk('public')->assertExists($avatarPath);
     }
 
+    public function test_admin_can_remove_team_and_admin_profile_photos(): void
+    {
+        Storage::fake('public');
+
+        $admin = $this->user('fakhriza@desaininaja.com');
+        $teamMember = $this->user('della@desaininaja.com')->load(['role', 'employee']);
+        $adminRoleId = DB::table('roles')->where('name', 'admin')->value('id');
+        $anotherAdmin = User::create([
+            'role_id' => $adminRoleId,
+            'name' => 'Admin Tambahan',
+            'email' => 'another-admin@example.test',
+            'password' => 'TemporaryPass123',
+            'is_active' => true,
+        ])->load('role');
+
+        $accounts = [
+            [$teamMember, 'karyawan', $teamMember->employee->position, 'avatars/team.png'],
+            [$anotherAdmin, 'admin', null, 'avatars/admin.png'],
+        ];
+
+        foreach ($accounts as [$account, $role, $position, $photoPath]) {
+            Storage::disk('public')->put($photoPath, 'existing-photo');
+            $account->forceFill(['avatar_path' => $photoPath])->save();
+        }
+
+        $this->actingAs($admin)
+            ->get("/admin/akun/{$teamMember->id}/ubah")
+            ->assertOk()
+            ->assertSee('Hapus foto profil saat menyimpan');
+
+        foreach ($accounts as [$account, $role, $position, $photoPath]) {
+            $this->actingAs($admin)->put("/admin/akun/{$account->id}", [
+                'name' => $account->name,
+                'email' => $account->email,
+                'role' => $role,
+                'position' => $position,
+                'phone' => $account->whatsapp ?? $account->employee?->phone,
+                'is_active' => '1',
+                'remove_photo' => '1',
+            ])->assertRedirect('/admin/akun');
+
+            $this->assertNull($account->fresh()->avatar_path);
+            Storage::disk('public')->assertMissing($photoPath);
+        }
+    }
+
+    public function test_invalid_account_update_keeps_existing_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        $admin = $this->user('fakhriza@desaininaja.com');
+        $teamMember = $this->user('della@desaininaja.com')->load('employee');
+        $photoPath = 'avatars/della-existing.png';
+        Storage::disk('public')->put($photoPath, 'existing-photo');
+        $teamMember->forceFill(['avatar_path' => $photoPath])->save();
+
+        $this->actingAs($admin)->put("/admin/akun/{$teamMember->id}", [
+            'name' => $teamMember->name,
+            'email' => $teamMember->email,
+            'role' => 'karyawan',
+            'position' => $teamMember->employee->position,
+            'phone' => '12345',
+            'is_active' => '1',
+            'remove_photo' => '1',
+        ])->assertSessionHasErrors('phone');
+
+        $this->assertSame($photoPath, $teamMember->fresh()->avatar_path);
+        Storage::disk('public')->assertExists($photoPath);
+    }
+
     private function pngUpload(): UploadedFile
     {
         $content = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', true);

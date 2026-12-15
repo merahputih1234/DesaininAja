@@ -162,9 +162,10 @@ class StaffAccountController extends Controller
             throw new RuntimeException('Foto akun gagal disimpan.');
         }
         $oldPhotoPath = $user->avatar_path;
+        $removePhoto = $data['remove_photo'] && ! $newPhotoPath;
 
         try {
-            DB::transaction(function () use ($user, $data, $newPhotoPath) {
+            DB::transaction(function () use ($user, $data, $newPhotoPath, $removePhoto) {
                 $before = [
                     'role' => $user->role?->name,
                     'name' => $user->name,
@@ -186,6 +187,8 @@ class StaffAccountController extends Controller
                 ];
                 if ($newPhotoPath) {
                     $attrs['avatar_path'] = $newPhotoPath;
+                } elseif ($removePhoto) {
+                    $attrs['avatar_path'] = null;
                 }
                 if (filled($data['password'])) {
                     $attrs['password'] = $data['password'];
@@ -229,7 +232,7 @@ class StaffAccountController extends Controller
             throw $exception;
         }
 
-        if ($newPhotoPath && $oldPhotoPath) {
+        if (($newPhotoPath || $removePhoto) && $oldPhotoPath) {
             Storage::disk('public')->delete($oldPhotoPath);
         }
 
@@ -276,6 +279,7 @@ class StaffAccountController extends Controller
             'is_active' => ['required', 'boolean'],
             'password' => $passwordRule,
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_photo' => ['nullable', 'boolean'],
         ], [
             'email.unique' => 'Email ini sudah dipakai akun lain.',
             'phone.regex' => 'Nomor WhatsApp harus diawali 08, 62, atau +62, contoh 081234567890.',
@@ -310,6 +314,7 @@ class StaffAccountController extends Controller
             'position' => isset($validated['position']) ? trim($validated['position']) : null,
             'phone' => ($validated['phone'] ?? null) ?: null,
             'is_active' => (bool) $validated['is_active'],
+            'remove_photo' => (bool) ($validated['remove_photo'] ?? false),
             'password' => $validated['password'] ?? null,
         ];
     }
