@@ -20,10 +20,7 @@
                     <h2 class="font-display text-[28px] font-extrabold leading-tight tracking-tight">{{ $s->name }}</h2>
                     <p class="mt-1.5 leading-relaxed text-ink/80">{{ $s->blurb }}</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-6">
-                    <div class="font-display text-[26px] font-extrabold tabular-nums">{{ $s->price_label }}</div>
-                    <a href="{{ route('public.order', ['layanan' => $s->id]) }}" class="pub-btn bg-cobalt text-white">Pesan</a>
-                </div>
+                <a href="{{ route('public.order', ['layanan' => $s->id]) }}" class="pub-btn bg-cobalt text-white">Pesan layanan</a>
             </article>
         @endforeach
 
@@ -32,11 +29,16 @@
                 <h2 class="font-display text-[28px] font-extrabold leading-tight tracking-tight">Express</h2>
                 <p class="mt-1.5 leading-relaxed text-ink/80">Untuk deadline mepet.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-6">
-                <div class="font-display text-[26px] font-extrabold tabular-nums">+{{ Site::rupiah($expressFee) }}</div>
-                <a href="{{ route('public.order') }}" class="pub-btn bg-cobalt text-white">Pesan</a>
-            </div>
+            <a href="{{ route('public.order') }}" class="pub-btn bg-cobalt text-white">Pesan express</a>
         </article>
+    </div>
+
+    <div data-reveal="scale" class="pub-card-hover mt-10 flex flex-col gap-3 rounded-[24px] bg-mist p-7 text-ink">
+        <h3 class="font-display text-2xl font-extrabold tracking-tight">Mau tahu perkiraan harga?</h3>
+        <p class="leading-relaxed">Buka daftar harga untuk melihat rentang biaya setiap layanan dan biaya tambahan express.</p>
+        <div>
+            <a href="{{ route('public.pricing') }}" class="pub-btn bg-ink text-white">Lihat daftar harga</a>
+        </div>
     </div>
 
     <div data-reveal="scale" class="pub-card-hover mt-10 flex flex-col gap-3 rounded-[24px] bg-sun p-7 text-ink">

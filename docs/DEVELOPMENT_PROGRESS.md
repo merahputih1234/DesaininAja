@@ -164,6 +164,12 @@ Query dibetulkan agar menyertakan semua akun aktif yang memiliki relasi role, bu
 
 Pemeriksaan live berhasil menemukan nama Fakhriza Alwi sebagai Owner beserta anggota aktif lain. Jika browser masih menampilkan daftar lama, pengguna disarankan melakukan refresh paksa untuk mengambil cache baru.
 
+## Pemisahan Halaman Layanan dan Harga
+
+Status: Selesai
+
+Halaman `/layanan` menampilkan deskripsi layanan dan tindakan pemesanan tanpa menampilkan harga. Halaman `/harga` tetap menjadi daftar harga yang menampilkan rentang biaya serta biaya tambahan Express. Halaman layanan menyediakan tautan ke daftar harga agar kedua halaman memiliki fungsi yang jelas dan tidak menampilkan isi yang sama.
+
 ## Tahap 6A - Backend API Android
 
 Status: Selesai

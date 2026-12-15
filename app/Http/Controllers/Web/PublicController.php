@@ -90,7 +90,7 @@ class PublicController extends Controller
 
     public function services(): View
     {
-        return view('public.services', ['services' => $this->activeServices(), 'expressFee' => $this->expressFee()]);
+        return view('public.services', ['services' => $this->activeServices()]);
     }
 
     public function pricing(): View

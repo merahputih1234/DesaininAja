@@ -44,6 +44,20 @@ class PublicSiteTest extends TestCase
         $this->get('/harga')->assertSee('Rp35.000', false);
     }
 
+    public function test_services_and_pricing_pages_have_distinct_content(): void
+    {
+        $this->get('/layanan')
+            ->assertOk()
+            ->assertSee('Layanan desain')
+            ->assertSee('Lihat daftar harga')
+            ->assertDontSee('Rp35.000', false);
+
+        $this->get('/harga')
+            ->assertOk()
+            ->assertSee('Daftar harga')
+            ->assertSee('Rp35.000', false);
+    }
+
     public function test_about_page_lists_active_accounts_including_admins_and_their_photos(): void
     {
         Storage::fake('public');
