@@ -42,23 +42,12 @@
             </div>
         </div>
 
-        <div class="anim-hero-2 relative mx-auto flex aspect-[1.49] w-full max-w-[560px] items-center justify-center">
-            <svg aria-hidden="true" class="absolute inset-0 z-0 h-full w-full" viewBox="0 0 1146 768" preserveAspectRatio="xMidYMid meet">
-                <defs>
-                    <mask id="hero-reference-mascot-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="1146" height="768" style="mask-type: luminance;">
-                        <rect width="1146" height="768" fill="white" />
-                        <path fill="black" d="M615 80C572 80 536 101 518 134C502 164 508 199 528 224C510 243 488 268 471 300L438 359C427 379 432 399 451 414L485 439C477 454 474 473 481 490L503 537C512 557 527 576 544 590L544 673C525 684 508 701 499 719C490 738 502 752 523 757L603 767C636 770 676 764 698 756C718 749 721 733 710 716C699 700 680 684 661 672L668 558L694 585C707 598 725 596 740 582L771 548C782 536 789 523 793 509C811 505 827 492 833 475C839 459 828 445 807 434L829 395C839 377 836 360 822 347L786 315C777 286 759 260 739 237C753 214 758 189 750 164C741 135 719 110 692 96C669 84 642 78 615 80Z" />
-                        <path fill="black" d="M548 317C527 316 507 328 489 347L434 400C422 412 422 430 434 443L478 491C462 498 454 512 458 527C462 543 477 554 493 558L541 548L588 493L583 354Z" />
-                        <path fill="black" d="M564 470L624 483C640 487 650 501 646 517L631 573C627 589 612 597 596 593L471 566C454 562 447 544 454 529L473 493C480 479 496 471 512 469Z" />
-                        <path fill="black" d="M710 282C739 281 764 293 784 314L826 350C840 362 841 380 831 396L800 440C818 447 828 461 824 477C820 494 804 505 786 508L756 527C739 536 720 532 707 518L674 482L683 350Z" />
-                    </mask>
-                </defs>
-                <image href="{{ asset('images/hero-poster-splash.png') }}" width="1146" height="768" mask="url(#hero-reference-mascot-cutout)" />
-            </svg>
+        <div class="anim-hero-2 relative mx-auto flex aspect-[1.38] w-full max-w-[560px] items-center justify-center sm:aspect-[1.49]">
             <img
-                src="{{ asset('images/desaininaja-mascot.png') }}"
-                alt="Maskot DesaininAja membawa tablet desain"
-                class="anim-float-soft absolute bottom-0 left-1/2 z-10 h-full w-auto max-w-[52%] -translate-x-1/2 object-contain drop-shadow-[0_18px_22px_rgba(5,10,50,0.24)]"
+                src="{{ asset('images/hero-poster-splash.png') }}"
+                alt="Maskot DesaininAja dikelilingi contoh poster kedai, CV, poster acara, dan banner toko"
+                class="h-full w-full object-contain"
+                fetchpriority="high"
             >
         </div>
     </div>
@@ -176,20 +165,28 @@
 @endphp
 <section id="kontak" class="relative isolate overflow-hidden bg-gradient-to-r from-[#f04f61] via-[#a33f9e] to-[#2854d8] text-white">
     <div aria-hidden="true" class="pointer-events-none absolute -right-28 -top-32 size-[360px] rounded-full border-[48px] border-white/10"></div>
-    <div data-reveal class="pub-wrap relative flex flex-col gap-6 py-10 sm:gap-7 sm:py-14">
-        <h2 class="max-w-4xl font-display text-[clamp(36px,6vw,64px)] font-extrabold leading-[1.02] tracking-tight">{{ Site::text('home_cta_title') }}</h2>
-        <div class="flex flex-wrap gap-3">
-            <a href="{{ route('public.order') }}" class="pub-btn rounded-xl bg-sun text-ink">{{ Site::text('hero_cta_text') }} <span aria-hidden="true" class="ml-2">&rarr;</span></a>
-            @if ($waCta)
-                <a href="{{ $waCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Chat WhatsApp</a>
-            @endif
-            @if ($igCta)
-                <a href="{{ $igCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Instagram &#64;{{ ltrim(Site::setting('instagram'), '@') }}</a>
-            @endif
+    <div data-reveal class="pub-wrap relative grid gap-6 py-10 sm:gap-7 sm:py-14 lg:grid-cols-[minmax(0,1fr)_190px] lg:items-center">
+        <div class="flex flex-col gap-6 sm:gap-7">
+            <h2 class="max-w-4xl font-display text-[clamp(36px,6vw,64px)] font-extrabold leading-[1.02] tracking-tight">{{ Site::text('home_cta_title') }}</h2>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('public.order') }}" class="pub-btn rounded-xl bg-sun text-ink">{{ Site::text('hero_cta_text') }} <span aria-hidden="true" class="ml-2">&rarr;</span></a>
+                @if ($waCta)
+                    <a href="{{ $waCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Chat WhatsApp</a>
+                @endif
+                @if ($igCta)
+                    <a href="{{ $igCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Instagram &#64;{{ ltrim(Site::setting('instagram'), '@') }}</a>
+                @endif
+            </div>
+            <p class="max-w-3xl text-sm leading-relaxed text-white/85 sm:text-base">
+                {{ Site::text('home_cta_description', null, ['{city}' => (string) Site::setting('city')]) }}
+            </p>
         </div>
-        <p class="max-w-3xl text-sm leading-relaxed text-white/85 sm:text-base">
-            {{ Site::text('home_cta_description', null, ['{city}' => (string) Site::setting('city')]) }}
-        </p>
+        <img
+            src="{{ asset('images/desaininaja-mascot.png') }}"
+            alt="Maskot utama DesaininAja"
+            class="mx-auto h-48 w-auto max-w-full object-contain sm:h-56 lg:h-[250px]"
+            loading="lazy"
+        >
     </div>
 </section>
 @endsection
