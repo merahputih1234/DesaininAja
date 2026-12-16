@@ -38,7 +38,7 @@ html {
         @apply inline-flex items-center justify-center rounded-lg border border-navy-100 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition-all duration-200 hover:-translate-y-0.5 hover:border-navy-500 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500;
     }
     .pub-wrap {
-        @apply mx-auto w-full max-w-[1140px] px-6;
+        @apply mx-auto w-full max-w-[1240px] px-5 sm:px-6;
     }
     .pub-btn {
         @apply inline-flex min-h-[48px] items-center justify-center rounded-full px-6 text-sm font-semibold transition-all duration-300 ease-out hover:-translate-y-0.5 hover:opacity-95 hover:shadow-[0_10px_24px_rgba(10,18,48,0.18)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt;

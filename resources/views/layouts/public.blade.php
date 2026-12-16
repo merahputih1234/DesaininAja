@@ -39,13 +39,13 @@
 <a href="#isi" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-ink">Lewati ke isi</a>
 
 <div class="{{ $bandClass }} overflow-x-clip">
-    <nav class="pub-wrap flex flex-wrap items-center justify-between gap-4 py-5" aria-label="Menu utama">
+    <nav class="pub-wrap flex items-center justify-between gap-4 py-4 sm:py-5" aria-label="Menu utama">
         <a href="{{ route('public.home') }}" class="group flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight hover:no-underline">
             <img src="{{ asset('images/logo-desaininaja.png') }}" alt="Logo DesaininAja" class="size-10 rounded-full bg-white object-cover shadow-sm transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105">
             <span>DesaininAja</span>
         </a>
 
-        <div class="hidden items-center gap-6 text-[15px] font-semibold lg:flex">
+        <div class="hidden items-center gap-4 text-sm font-semibold xl:flex 2xl:gap-5">
             @foreach ($nav as $route => $label)
                 <a href="{{ route($route) }}" class="nav-link-anim" @if(request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
@@ -53,12 +53,12 @@
 
         <div class="flex items-center gap-3">
             <a href="{{ route('public.order') }}" @class([
-                'pub-btn hidden lg:inline-flex',
+                'pub-btn hidden xl:inline-flex',
                 'bg-sun text-ink' => $isDarkBand,
                 'bg-ink text-white' => ! $isDarkBand,
             ])>Pesan desain</a>
 
-            <details class="relative lg:hidden">
+            <details class="relative xl:hidden">
                 <summary @class([
                     'cursor-pointer list-none rounded-full px-4 py-2 text-sm font-semibold',
                     'border border-white/40 text-white' => $isDarkBand,
