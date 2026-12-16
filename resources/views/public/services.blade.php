@@ -2,48 +2,52 @@
 @use('App\Support\Site')
 @section('title', 'Layanan desain')
 @section('description', 'Layanan DesaininAja: poster dan feeds promosi UMKM, CV ATS dan kreatif, paket desain event, banner dan baliho, serta layanan express.')
-@section('band_class', 'bg-sun text-ink')
+@section('band_class', 'bg-cobalt text-white')
 
 @section('page_header')
-<header class="pub-wrap py-12">
-    <h1 class="anim-hero-1 font-display text-[clamp(44px,7vw,80px)] font-extrabold leading-none tracking-tight">{{ Site::text('services_title') }}</h1>
-    <p class="anim-hero-2 mt-5 max-w-[560px] text-[19px] leading-relaxed text-ink/90">{{ Site::text('services_subtitle') }}</p>
+<header class="pub-page-hero">
+    <div class="pub-page-hero-content">
+        <h1 class="pub-page-title">{{ Site::text('services_title') }}</h1>
+        <p class="pub-page-subtitle">{{ Site::text('services_subtitle') }}</p>
+    </div>
 </header>
 @endsection
 
 @section('content')
-<section class="pub-wrap py-12">
-    <div>
+<section class="pub-wrap py-10 sm:py-12">
+    <div class="grid gap-4 md:grid-cols-2">
         @foreach ($services as $idx => $s)
-            <article data-reveal data-reveal-delay="{{ ($idx % 5) * 70 }}" class="flex flex-wrap items-center justify-between gap-6 border-b-2 border-[#dfe4f5] py-7 transition-transform duration-300 hover:translate-x-1.5">
+            <article data-reveal data-reveal-delay="{{ ($idx % 4) * 70 }}" class="pub-panel flex flex-col items-start justify-between gap-5 p-5 transition-transform duration-300 hover:-translate-y-1 sm:p-6">
                 <div class="max-w-xl">
-                    <h2 class="font-display text-[28px] font-extrabold leading-tight tracking-tight">{{ $s->name }}</h2>
-                    <p class="mt-1.5 leading-relaxed text-ink/80">{{ $s->blurb }}</p>
+                    <span class="inline-flex rounded-full bg-cobalt/8 px-3 py-1 text-[11px] font-bold text-cobalt">Layanan {{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                    <h2 class="mt-3 font-display text-2xl font-extrabold leading-tight tracking-tight text-ink">{{ $s->name }}</h2>
+                    <p class="mt-2 leading-relaxed text-ink/70">{{ $s->blurb }}</p>
                 </div>
                 <a href="{{ route('public.order', ['layanan' => $s->id]) }}" class="pub-btn bg-cobalt text-white">Pesan layanan</a>
             </article>
         @endforeach
 
-        <article data-reveal class="flex flex-wrap items-center justify-between gap-6 border-b-2 border-[#dfe4f5] py-7 transition-transform duration-300 hover:translate-x-1.5">
+        <article data-reveal class="pub-panel flex flex-col items-start justify-between gap-5 p-5 transition-transform duration-300 hover:-translate-y-1 sm:p-6">
             <div class="max-w-xl">
-                <h2 class="font-display text-[28px] font-extrabold leading-tight tracking-tight">Express</h2>
-                <p class="mt-1.5 leading-relaxed text-ink/80">Untuk deadline mepet.</p>
+                <span class="inline-flex rounded-full bg-sun/30 px-3 py-1 text-[11px] font-bold text-ink">Pilihan tambahan</span>
+                <h2 class="mt-3 font-display text-2xl font-extrabold leading-tight tracking-tight text-ink">Express</h2>
+                <p class="mt-2 leading-relaxed text-ink/70">Untuk deadline mepet.</p>
             </div>
             <a href="{{ route('public.order') }}" class="pub-btn bg-cobalt text-white">Pesan express</a>
         </article>
     </div>
 
-    <div data-reveal="scale" class="pub-card-hover mt-10 flex flex-col gap-3 rounded-[24px] bg-mist p-7 text-ink">
+    <div data-reveal="scale" class="pub-panel mt-8 flex flex-col gap-3 p-6 text-ink sm:p-7">
         <h3 class="font-display text-2xl font-extrabold tracking-tight">Mau tahu perkiraan harga?</h3>
         <p class="leading-relaxed">Buka daftar harga untuk melihat rentang biaya setiap layanan dan biaya tambahan express.</p>
         <div>
-            <a href="{{ route('public.pricing') }}" class="pub-btn bg-ink text-white">Lihat daftar harga</a>
+            <a href="{{ route('public.pricing') }}" class="pub-btn bg-cobalt text-white">Lihat daftar harga</a>
         </div>
     </div>
 
-    <div data-reveal="scale" class="pub-card-hover mt-10 flex flex-col gap-3 rounded-[24px] bg-sun p-7 text-ink">
-        <h3 class="font-display text-2xl font-extrabold tracking-tight">{{ Site::text('services_notice_title') }}</h3>
-        <p class="leading-relaxed">{{ Site::text('services_notice_body') }}</p>
+    <div data-reveal="scale" class="mt-5 flex flex-col gap-3 rounded-[22px] border border-cobalt/15 bg-[#f3f6fb] p-6 text-ink sm:p-7">
+        <h3 class="font-display text-2xl font-extrabold tracking-tight text-cobalt">{{ Site::text('services_notice_title') }}</h3>
+        <p class="leading-relaxed text-ink/75">{{ Site::text('services_notice_body') }}</p>
     </div>
 </section>
 @endsection

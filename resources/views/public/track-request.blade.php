@@ -2,20 +2,22 @@
 @use('App\Models\OrderRequest')
 @use('App\Support\Site')
 @section('title', 'Status Permintaan ' . $req->request_no)
-@section('band_class', 'bg-aqua text-ink')
+@section('band_class', 'bg-cobalt text-white')
 
 @section('page_header')
-<header class="pub-wrap py-12">
-    <p class="text-sm font-bold uppercase tracking-wider text-ink/70">Status permintaan website</p>
-    <h1 class="mt-2 font-display text-[clamp(34px,5vw,56px)] font-extrabold leading-none tracking-tight">{{ $req->request_no }}</h1>
-    <p class="mt-4 max-w-xl text-base text-ink/85">Halo <strong>{{ $req->name }}</strong>, berikut perkembangan terbaru permintaan desain Anda.</p>
+<header class="pub-page-hero">
+    <div class="pub-page-hero-content">
+        <p class="text-xs font-bold uppercase tracking-[0.16em] text-sun">Status permintaan website</p>
+        <h1 class="pub-page-title mt-2">{{ $req->request_no }}</h1>
+        <p class="pub-page-subtitle">Halo <strong>{{ $req->name }}</strong>, berikut perkembangan terbaru permintaan desain Anda.</p>
+    </div>
 </header>
 @endsection
 
 @section('content')
-<section class="pub-wrap py-12">
+<section class="pub-wrap py-10 sm:py-12">
     <div class="mx-auto max-w-2xl space-y-6">
-        <div class="rounded-[24px] border-2 border-[#dfe4f5] bg-white p-6 sm:p-8">
+        <div class="pub-panel p-5 sm:p-8">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <span class="text-sm font-semibold text-ink/70">Status saat ini</span>
                 <span @class([

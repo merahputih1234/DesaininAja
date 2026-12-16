@@ -5,15 +5,17 @@
 @section('band_class', 'bg-cobalt text-white')
 
 @section('page_header')
-<header class="pub-wrap py-12">
-    <h1 class="anim-hero-1 font-display text-[clamp(40px,6vw,64px)] font-extrabold leading-none tracking-tight">{{ Site::text('order_title') }}</h1>
-    <p class="anim-hero-2 mt-5 max-w-[580px] text-[19px] leading-relaxed text-white/90">{{ Site::text('order_subtitle') }}</p>
+<header class="pub-page-hero">
+    <div class="pub-page-hero-content">
+        <h1 class="pub-page-title">{{ Site::text('order_title') }}</h1>
+        <p class="pub-page-subtitle">{{ Site::text('order_subtitle') }}</p>
+    </div>
 </header>
 @endsection
 
 @section('content')
-<section class="pub-wrap py-12">
-    <div class="anim-hero-2 max-w-2xl rounded-[24px] border-2 border-[#dfe4f5] bg-white p-6 sm:p-9">
+<section class="pub-wrap py-10 sm:py-12">
+    <div class="anim-hero-2 pub-panel max-w-2xl p-5 sm:p-8">
         @if ($errors->any())
             <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">Periksa kembali isian yang ditandai.</div>
         @endif

@@ -1,21 +1,23 @@
 @extends('layouts.public')
 @use('App\Support\Site')
 @section('title', 'Permintaan terkirim')
-@section('band_class', 'bg-aqua text-ink')
+@section('band_class', 'bg-cobalt text-white')
 
 @section('page_header')
-<header class="pub-wrap py-12 text-center">
-    <h1 class="font-display text-[clamp(40px,6vw,64px)] font-extrabold leading-none tracking-tight">Permintaan terkirim</h1>
+<header class="pub-page-hero">
+    <div class="pub-page-hero-content text-center">
+        <h1 class="pub-page-title">Permintaan terkirim</h1>
     @if ($requestNo)
-        <p class="mt-5 text-lg text-ink/85">Nomor permintaan Anda</p>
-        <p class="mt-2 font-display text-3xl font-extrabold tabular-nums text-cobalt">{{ $requestNo }}</p>
+        <p class="pub-page-subtitle mx-auto">Nomor permintaan Anda</p>
+        <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-sun sm:text-3xl">{{ $requestNo }}</p>
     @endif
+    </div>
 </header>
 @endsection
 
 @section('content')
-<section class="pub-wrap py-14">
-    <div class="mx-auto max-w-2xl rounded-[24px] bg-mist p-6 text-center sm:p-8">
+<section class="pub-wrap py-10 sm:py-12">
+    <div class="pub-panel mx-auto max-w-2xl p-5 text-center sm:p-8">
         @if ($autoRedirectWa && $waUrl)
             <div id="wa-redirect-banner" class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900" role="status">
                 Mengarahkan Anda ke chat WhatsApp admin dalam <span id="wa-countdown">2</span> detik untuk menanyakan pesanan ini...

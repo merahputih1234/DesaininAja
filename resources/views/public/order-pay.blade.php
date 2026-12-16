@@ -5,12 +5,12 @@
 @section('band_class', 'bg-cobalt text-white')
 
 @section('page_header')
-<header class="pub-wrap py-10">
-    <div class="flex flex-wrap items-center justify-between gap-4">
+<header class="pub-page-hero">
+    <div class="pub-page-hero-content flex flex-wrap items-center justify-between gap-4">
         <div>
-            <p class="text-sm font-bold uppercase tracking-wider text-aqua">Rincian pesanan &amp; pembayaran</p>
-            <h1 class="mt-1 font-display text-[clamp(34px,5vw,52px)] font-extrabold leading-none tracking-tight">{{ $order->order_no }}</h1>
-            <p class="mt-2 text-base text-white/90">Pemesan: <strong>{{ $order->customer?->name }}</strong>@if ($linkedRequest) · Permintaan {{ $linkedRequest->request_no }}@endif</p>
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-sun">Rincian pesanan &amp; pembayaran</p>
+            <h1 class="pub-page-title mt-2">{{ $order->order_no }}</h1>
+            <p class="pub-page-subtitle mt-2">Pemesan: <strong>{{ $order->customer?->name }}</strong>@if ($linkedRequest) · Permintaan {{ $linkedRequest->request_no }}@endif</p>
         </div>
         <span class="rounded-full bg-sun px-4 py-1.5 text-sm font-extrabold text-ink">{{ OrderService::STATUSES[$order->status] ?? $order->status }}</span>
     </div>
@@ -18,7 +18,7 @@
 @endsection
 
 @section('content')
-<section class="pub-wrap py-10">
+<section class="pub-wrap py-8 sm:py-10">
     @if (session('status'))
         <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900" role="status">{{ session('status') }}</div>
     @endif
@@ -33,7 +33,7 @@
 
     <div class="grid gap-8 lg:grid-cols-[1.15fr_1fr]">
         <div class="space-y-6">
-            <section class="rounded-[24px] border-2 border-[#dfe4f5] bg-white p-6 sm:p-8">
+            <section class="pub-panel p-5 sm:p-8">
                 <h2 class="font-display text-xl font-extrabold text-ink">Rincian Harga Terkonfirmasi</h2>
                 <div class="mt-4 overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -86,7 +86,7 @@
             </section>
 
             @if ($confirmations->isNotEmpty())
-                <section class="rounded-[24px] border-2 border-[#dfe4f5] bg-white p-6 sm:p-8">
+                <section class="pub-panel p-5 sm:p-8">
                     <h2 class="font-display text-lg font-extrabold text-ink">Riwayat Konfirmasi Pembayaran Anda</h2>
                     <div class="mt-4 space-y-3">
                         @foreach ($confirmations as $cf)
@@ -139,7 +139,7 @@
                     @endif
                 </div>
             @else
-                <section class="rounded-[24px] border-2 border-cobalt/20 bg-white p-6 shadow-sm sm:p-7">
+                <section class="pub-panel border-cobalt/20 p-5 shadow-sm sm:p-7">
                     <div class="text-center">
                         <span class="inline-block rounded-full bg-cobalt px-3 py-1 text-xs font-extrabold text-white">QRIS DINAMIS · {{ strtoupper($payLabel) }}</span>
                         <h2 class="mt-3 font-display text-2xl font-extrabold text-ink">Scan QRIS untuk Bayar {{ $payLabel }}</h2>

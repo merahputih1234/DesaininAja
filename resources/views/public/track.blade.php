@@ -3,15 +3,17 @@
 @section('band_class', 'bg-cobalt text-white')
 
 @section('page_header')
-<header class="pub-wrap py-12">
-    <h1 class="anim-hero-1 font-display text-[clamp(36px,6vw,60px)] font-extrabold leading-none tracking-tight">Cek pesanan &amp; bayar DP</h1>
-    <p class="anim-hero-2 mt-4 max-w-[600px] text-[18px] leading-relaxed text-white/90">Pantau status konfirmasi harga dari admin dan bayar DP langsung lewat QRIS Dinamis sesuai nominal tagihan Anda.</p>
+<header class="pub-page-hero">
+    <div class="pub-page-hero-content">
+        <h1 class="pub-page-title">Cek pesanan &amp; bayar DP</h1>
+        <p class="pub-page-subtitle">Pantau status konfirmasi harga dari admin dan bayar DP langsung lewat QRIS Dinamis sesuai nominal tagihan Anda.</p>
+    </div>
 </header>
 @endsection
 
 @section('content')
-<section class="pub-wrap py-12">
-    <div class="anim-hero-2 mx-auto max-w-xl rounded-[24px] border-2 border-[#dfe4f5] bg-white p-6 sm:p-9">
+<section class="pub-wrap py-10 sm:py-12">
+    <div class="anim-hero-2 pub-panel mx-auto max-w-xl p-5 sm:p-8">
         <form method="POST" action="{{ route('public.track.lookup') }}" class="space-y-5" novalidate>
             @csrf
             <div>
