@@ -13,7 +13,7 @@
         <img
             src="{{ asset('images/desaininaja-mascot.png') }}"
             alt="Maskot utama DesaininAja"
-            class="mx-auto h-48 w-auto max-w-full object-contain sm:h-56 lg:h-[300px]"
+            class="anim-float-soft mx-auto h-48 w-auto max-w-full object-contain sm:h-56 lg:h-[300px]"
             fetchpriority="high"
         >
     </div>

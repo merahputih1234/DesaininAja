@@ -11,8 +11,8 @@
     preg_match('/^(.*?)(nggak kelihatan pasaran)(.*)$/iu', $heroTitle, $heroTitleParts);
 @endphp
 <header class="relative isolate overflow-hidden bg-gradient-to-br from-[#1d4ed8] via-[#2452d2] to-[#1e3a8a] text-white">
-    <div aria-hidden="true" class="pointer-events-none absolute -right-36 -top-32 size-[440px] rounded-full bg-aqua/15 blur-3xl"></div>
-    <div aria-hidden="true" class="pointer-events-none absolute -bottom-48 left-1/4 size-[420px] rounded-full bg-cobalt/45 blur-3xl"></div>
+    <div aria-hidden="true" class="anim-blob pointer-events-none absolute -right-36 -top-32 size-[440px] rounded-full bg-aqua/15 blur-3xl"></div>
+    <div aria-hidden="true" class="anim-blob pointer-events-none absolute -bottom-48 left-1/4 size-[420px] rounded-full bg-cobalt/45 blur-3xl"></div>
 
     <div class="pub-wrap relative grid items-center gap-7 py-9 sm:gap-10 sm:py-12 lg:min-h-[440px] lg:grid-cols-[1.05fr_.95fr] lg:gap-4 lg:py-10">
         <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
@@ -46,7 +46,7 @@
             <img
                 src="{{ asset('images/hero-poster-splash.png') }}"
                 alt="Maskot DesaininAja dikelilingi contoh poster kedai, CV, poster acara, dan banner toko"
-                class="h-full w-full object-contain"
+                class="anim-float-soft h-full w-full object-contain"
                 fetchpriority="high"
             >
         </div>

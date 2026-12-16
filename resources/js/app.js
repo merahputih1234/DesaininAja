@@ -59,7 +59,43 @@ function initWebsiteAnimations() {
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
-    // 1. Scroll progress bar di halaman publik
+    // Apply shared reveals to page content so each section and card animates consistently.
+    const revealCandidates = Array.from(document.querySelectorAll([
+        'main',
+        '[data-page-content] section',
+        '[data-page-content] article',
+        '[data-page-content] figure',
+        '[data-page-content] .pub-panel',
+        '[data-page-content] .pub-card-hover',
+        '[data-page-content] > form',
+        'footer',
+    ].join(', ')));
+    const revealGroups = new Map();
+
+    revealCandidates.forEach((element) => {
+        if (!element.hasAttribute('data-reveal')) {
+            element.setAttribute('data-reveal', '');
+        }
+
+        if (element.hasAttribute('data-reveal-delay')) return;
+
+        const parent = element.parentElement;
+        if (!parent) return;
+
+        const siblings = revealGroups.get(parent) || [];
+        siblings.push(element);
+        revealGroups.set(parent, siblings);
+    });
+
+    revealGroups.forEach((siblings) => {
+        if (siblings.length < 2) return;
+
+        siblings.forEach((element, index) => {
+            element.setAttribute('data-reveal-delay', String(Math.min(index, 4) * 70));
+        });
+    });
+
+    // 1. Scroll progress bar across public and internal pages
     const progressBar = document.querySelector('[data-scroll-progress]');
     if (progressBar) {
         const updateProgress = () => {

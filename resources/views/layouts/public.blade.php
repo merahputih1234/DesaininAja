@@ -102,7 +102,7 @@
     @yield('page_header')
 </div>
 
-<main id="isi">@yield('content')</main>
+<main id="isi" data-page-content>@yield('content')</main>
 
 @yield('pre_footer')
 

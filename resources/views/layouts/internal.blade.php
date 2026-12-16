@@ -65,6 +65,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F4F6FB] font-sans text-[#14214A] antialiased">
+<div class="scroll-progress-bar" data-scroll-progress aria-hidden="true"></div>
 <div class="md:flex md:min-h-screen">
     <aside class="flex flex-col bg-[#14214A] px-4 py-5 text-[#C9D3EC] md:w-[248px] md:shrink-0">
         <div class="flex items-center justify-between gap-2.5 px-1.5 md:mb-6">
@@ -167,7 +168,7 @@
             <div class="mb-4 mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{{ session('status') }}</div>
         @endif
 
-        <div @class(['mt-6' => ! $isDashboardRoute])>@yield('content')</div>
+        <div @class(['mt-6' => ! $isDashboardRoute]) data-page-content>@yield('content')</div>
     </main>
 </div>
 
