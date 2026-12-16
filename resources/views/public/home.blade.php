@@ -165,28 +165,20 @@
 @endphp
 <section id="kontak" class="relative isolate overflow-hidden bg-gradient-to-r from-[#f04f61] via-[#a33f9e] to-[#2854d8] text-white">
     <div aria-hidden="true" class="pointer-events-none absolute -right-28 -top-32 size-[360px] rounded-full border-[48px] border-white/10"></div>
-    <div data-reveal class="pub-wrap relative grid gap-6 py-10 sm:gap-7 sm:py-14 lg:grid-cols-[minmax(0,1fr)_190px] lg:items-center">
-        <div class="flex flex-col gap-6 sm:gap-7">
-            <h2 class="max-w-4xl font-display text-[clamp(36px,6vw,64px)] font-extrabold leading-[1.02] tracking-tight">{{ Site::text('home_cta_title') }}</h2>
-            <div class="flex flex-wrap gap-3">
-                <a href="{{ route('public.order') }}" class="pub-btn rounded-xl bg-sun text-ink">{{ Site::text('hero_cta_text') }} <span aria-hidden="true" class="ml-2">&rarr;</span></a>
-                @if ($waCta)
-                    <a href="{{ $waCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Chat WhatsApp</a>
-                @endif
-                @if ($igCta)
-                    <a href="{{ $igCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Instagram &#64;{{ ltrim(Site::setting('instagram'), '@') }}</a>
-                @endif
-            </div>
-            <p class="max-w-3xl text-sm leading-relaxed text-white/85 sm:text-base">
-                {{ Site::text('home_cta_description', null, ['{city}' => (string) Site::setting('city')]) }}
-            </p>
+    <div data-reveal class="pub-wrap relative flex flex-col gap-6 py-10 sm:gap-7 sm:py-14">
+        <h2 class="max-w-4xl font-display text-[clamp(36px,6vw,64px)] font-extrabold leading-[1.02] tracking-tight">{{ Site::text('home_cta_title') }}</h2>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('public.order') }}" class="pub-btn rounded-xl bg-sun text-ink">{{ Site::text('hero_cta_text') }} <span aria-hidden="true" class="ml-2">&rarr;</span></a>
+            @if ($waCta)
+                <a href="{{ $waCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Chat WhatsApp</a>
+            @endif
+            @if ($igCta)
+                <a href="{{ $igCta }}" class="pub-btn rounded-xl border border-white/55 bg-white/10 text-white backdrop-blur hover:bg-white/20" target="_blank" rel="noopener">Instagram &#64;{{ ltrim(Site::setting('instagram'), '@') }}</a>
+            @endif
         </div>
-        <img
-            src="{{ asset('images/desaininaja-mascot.png') }}"
-            alt="Maskot utama DesaininAja"
-            class="mx-auto h-48 w-auto max-w-full object-contain sm:h-56 lg:h-[250px]"
-            loading="lazy"
-        >
+        <p class="max-w-3xl text-sm leading-relaxed text-white/85 sm:text-base">
+            {{ Site::text('home_cta_description', null, ['{city}' => (string) Site::setting('city')]) }}
+        </p>
     </div>
 </section>
 @endsection

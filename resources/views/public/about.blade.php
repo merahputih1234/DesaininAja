@@ -5,9 +5,17 @@
 
 @section('page_header')
 <header class="pub-page-hero">
-    <div class="pub-page-hero-content">
-        <h1 class="pub-page-title">{{ Site::text('about_title') }}</h1>
-        <div class="pub-page-subtitle max-w-[720px] space-y-3">{!! nl2br(e(Site::text('about_text'))) !!}</div>
+    <div class="pub-page-hero-content grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_250px]">
+        <div>
+            <h1 class="pub-page-title">{{ Site::text('about_title') }}</h1>
+            <div class="pub-page-subtitle max-w-[720px] space-y-3">{!! nl2br(e(Site::text('about_text'))) !!}</div>
+        </div>
+        <img
+            src="{{ asset('images/desaininaja-mascot.png') }}"
+            alt="Maskot utama DesaininAja"
+            class="mx-auto h-48 w-auto max-w-full object-contain sm:h-56 lg:h-[300px]"
+            fetchpriority="high"
+        >
     </div>
 </header>
 @endsection
