@@ -123,6 +123,16 @@
                                             </form>
                                         </details>
                                     @endif
+                                    @if ($isOwner && ! $pm->proof_path)
+                                        <details class="mt-2 text-left"><summary class="cursor-pointer text-right text-cyan-700 hover:underline">Tambah bukti</summary>
+                                            <form method="POST" enctype="multipart/form-data" action="{{ route('payments.proof.store', $pm->id) }}" class="mt-2 w-56 space-y-2">
+                                                @csrf
+                                                <label for="payment_proof_{{ $pm->id }}" class="sr-only">Berkas bukti pembayaran</label>
+                                                <input id="payment_proof_{{ $pm->id }}" name="proof" type="file" required accept=".jpg,.jpeg,.png,.webp,.pdf" class="field mt-0 text-xs">
+                                                <button class="btn-secondary w-full py-2">Simpan bukti</button>
+                                            </form>
+                                        </details>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -138,7 +148,11 @@
                     <div><label for="p_amount" class="label">Nominal (Rp)</label><input id="p_amount" name="amount" type="number" min="1" max="{{ $remaining }}" step="1" required class="field tabular-nums" value="{{ $payments->isEmpty() ? min($dpAmount ?: intdiv($order->total_price, 2), $remaining) : $remaining }}"></div>
                     <div><label for="p_date" class="label">Tanggal diterima</label><input id="p_date" name="received_at" type="date" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required class="field"></div>
                     <div><label for="p_method" class="label">Metode</label><select id="p_method" name="method" class="field">@foreach ($methods as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
-                    <div class="sm:col-span-2"><label for="p_proof" class="label">Bukti <span class="font-normal text-navy-500">(opsional, JPG, PNG, WEBP, atau PDF, maksimal 5 MB)</span></label><input id="p_proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="field"></div>
+                    @if ($isOwner)
+                        <div class="sm:col-span-2"><label for="p_proof" class="label">Bukti <span class="font-normal text-navy-500">(opsional, JPG, PNG, WEBP, atau PDF, maksimal 5 MB)</span></label><input id="p_proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="field"></div>
+                    @else
+                        <p class="sm:col-span-2 text-xs text-navy-500">Bukti pembayaran dapat ditambahkan oleh owner setelah transaksi dicatat.</p>
+                    @endif
                     <div class="sm:col-span-2"><button class="btn-primary">Catat pembayaran</button><p class="mt-2 text-xs text-navy-500">Pembayaran langsung masuk ke kas dengan tanggal diterima. Pelunasan harus sama dengan sisa tagihan.</p></div>
                 </form>
                 <script>

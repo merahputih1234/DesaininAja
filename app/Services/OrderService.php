@@ -32,7 +32,7 @@ class OrderService
 
     public const INITIAL_STATUSES = ['calon_pesanan', 'menunggu_konfirmasi', 'menunggu_dp', 'menunggu_pengerjaan'];
 
-    /** Harga dan layanan hanya boleh diubah sebelum pengerjaan dimulai. */
+    /** Harga dan layanan hanya boleh diubah sebelum pengerjaan dimulai dan sebelum pembayaran tercatat. */
     private const EDITABLE_STATUSES = ['calon_pesanan', 'menunggu_konfirmasi', 'menunggu_dp'];
 
     private const FLOW = [
@@ -55,7 +55,7 @@ class OrderService
 
     public function __construct(private PaymentService $payments) {}
 
-    private const AUDIT_FIELDS = ['order_no', 'customer_id', 'designer_id', 'status', 'deadline_at', 'brief', 'total_price', 'dp_amount', 'is_express', 'revision_count', 'cancel_reason'];
+    private const AUDIT_FIELDS = ['order_no', 'customer_id', 'designer_id', 'status', 'ordered_at', 'deadline_at', 'brief', 'total_price', 'dp_amount', 'is_express', 'revision_count', 'cancel_reason'];
 
     public function isTerminal(string $status): bool
     {
@@ -162,6 +162,12 @@ class OrderService
                 'deadline_at' => $this->deadline($data['deadline'] ?? null),
                 'brief' => $data['brief'] ?? null,
             ];
+            if (filled($data['customer_id'] ?? null)) {
+                $attrs['customer_id'] = (int) $data['customer_id'];
+            }
+            if (filled($data['ordered_at'] ?? null)) {
+                $attrs['ordered_at'] = $data['ordered_at'];
+            }
             $items = null;
             $effectiveTotal = (int) $order->total_price;
             if (isset($data['items']) && $this->itemsEditable($order)) {

@@ -165,10 +165,54 @@ class PaymentsTest extends TestCase
         $this->as('fadila@desaininaja.com')->get("/bukti/pembayaran/{$payment->id}")->assertForbidden();
     }
 
+    public function test_only_owner_can_upload_or_attach_payment_proof(): void
+    {
+        Storage::fake('local');
+        $order = $this->createOrder();
+        $proof = UploadedFile::fake()->image('bukti.jpg', 200, 200);
+
+        $this->as('ifan@desaininaja.com')
+            ->post("/pesanan/{$order->id}/pembayaran", $this->payload(['proof' => $proof]))
+            ->assertForbidden();
+        $this->assertSame(0, DB::table('payments')->where('order_id', $order->id)->count());
+
+        $this->admin()->post("/pesanan/{$order->id}/pembayaran", $this->payload())->assertSessionHasNoErrors();
+        $payment = DB::table('payments')->where('order_id', $order->id)->sole();
+
+        $this->as('ifan@desaininaja.com')
+            ->post("/pembayaran/{$payment->id}/bukti", ['proof' => UploadedFile::fake()->image('bukti-kedua.jpg', 200, 200)])
+            ->assertForbidden();
+        $this->assertNull(DB::table('payments')->where('id', $payment->id)->value('proof_path'));
+
+        $before = $this->summary();
+        $this->admin()
+            ->post("/pembayaran/{$payment->id}/bukti", ['proof' => UploadedFile::fake()->create('bukti.exe', 10, 'application/x-msdownload')])
+            ->assertSessionHasErrors('proof');
+        $this->assertNull(DB::table('payments')->where('id', $payment->id)->value('proof_path'));
+
+        $this->admin()
+            ->post("/pembayaran/{$payment->id}/bukti", ['proof' => UploadedFile::fake()->image('bukti-owner.jpg', 200, 200)])
+            ->assertSessionHasNoErrors();
+
+        $payment = DB::table('payments')->where('id', $payment->id)->sole();
+        $this->assertNotNull($payment->proof_path);
+        Storage::disk('local')->assertExists($payment->proof_path);
+
+        $this->admin()
+            ->post("/pembayaran/{$payment->id}/bukti", ['proof' => UploadedFile::fake()->image('bukti-pengganti.jpg', 200, 200)])
+            ->assertSessionHasErrors('proof');
+        $this->assertSame(1, count(Storage::disk('local')->allFiles('proofs/payments')));
+
+        $this->assertSame($before, $this->summary());
+        $this->assertSame(1, DB::table('payments')->where('order_id', $order->id)->count());
+        $this->assertSame(1, DB::table('financial_transactions')->where('payment_id', $payment->id)->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'payment.proof_attached', 'entity_id' => $payment->id]);
+    }
+
     public function test_designer_never_sees_payment_information(): void
     {
         $order = $this->createOrder(['designer_id' => $this->user('fadila@desaininaja.com')->employee->id]);
-        $this->flushSession(); 
+        $this->flushSession();
 
         $this->as('fadila@desaininaja.com')->get("/pesanan/{$order->id}")->assertOk()
             ->assertDontSee('Pembayaran')->assertDontSee('Rp20.000')->assertDontSee('Catat pembayaran');

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\Employee;
 use App\Models\Order;
 use App\Models\OrderRequest;
 use App\Models\User;
+use App\Services\LedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -101,7 +103,7 @@ class OrdersTest extends TestCase
         ]);
         $req = OrderRequest::sole();
 
-        $this->admin()->get('/pesanan/baru?permintaan=' . $req->id)->assertOk()->assertSee($req->request_no);
+        $this->admin()->get('/pesanan/baru?permintaan='.$req->id)->assertOk()->assertSee($req->request_no);
 
         $this->admin()->post('/pesanan', $this->payload(['from_request' => $req->id, 'new_name' => 'Warung Web', 'new_phone' => '081234500002', 'status' => 'menunggu_konfirmasi']))
             ->assertSessionHasNoErrors();
@@ -160,6 +162,25 @@ class OrdersTest extends TestCase
         $edit(99000);
         $this->assertSame(45000, (int) $order->fresh()->total_price); // harga tidak berubah
         $this->assertSame('Brief baru', $order->fresh()->brief);
+    }
+
+    public function test_order_edit_can_change_customer_and_order_date(): void
+    {
+        $order = $this->createOrder();
+        $replacement = $this->createOrder(['new_name' => 'Pelanggan Pengganti', 'new_phone' => '081234500002']);
+        $orderedAt = today()->subDays(2)->toDateString();
+
+        $this->admin()->put("/pesanan/{$order->id}", [
+            'customer_id' => $replacement->customer_id,
+            'ordered_at' => $orderedAt,
+            'deadline' => now()->addDays(4)->toDateString(),
+            'brief' => 'Brief diperbarui',
+        ])->assertSessionHasNoErrors();
+
+        $order->refresh();
+        $this->assertSame($replacement->customer_id, $order->customer_id);
+        $this->assertSame($orderedAt, $order->ordered_at->toDateString());
+        $this->assertSame('Brief diperbarui', $order->brief);
     }
 
     public function test_karyawan_works_only_on_own_orders_and_never_sees_price(): void
@@ -222,7 +243,7 @@ class OrdersTest extends TestCase
 
     public function test_only_admin_can_delete_order_history_and_ledger_stays_intact(): void
     {
-        $fadila = \App\Models\Employee::whereHas('user', fn ($q) => $q->where('email', 'fadila@desaininaja.com'))->firstOrFail();
+        $fadila = Employee::whereHas('user', fn ($q) => $q->where('email', 'fadila@desaininaja.com'))->firstOrFail();
 
         $activeOrder = $this->createOrder(['status' => 'menunggu_dp', 'designer_id' => $fadila->id]);
         $cancelledOrder = $this->createOrder(['status' => 'menunggu_dp']);
@@ -231,7 +252,7 @@ class OrdersTest extends TestCase
             'reason' => 'Dibatalkan pelanggan',
         ])->assertSessionHasNoErrors();
 
-        $cashBefore = app(\App\Services\LedgerService::class)->summary()['cash'];
+        $cashBefore = app(LedgerService::class)->summary()['cash'];
 
         // Non-admin ditolak & tidak melihat tombol hapus
         $this->as('ifan@desaininaja.com')->get("/pesanan/{$cancelledOrder->id}")
@@ -269,6 +290,6 @@ class OrdersTest extends TestCase
         $this->assertNotSoftDeleted('orders', ['id' => $activeOrder->id]);
         $this->assertSame(0, Order::whereIn('status', ['selesai', 'dibatalkan'])->count());
         $this->assertSame(0, Order::where('is_historical', true)->count());
-        $this->assertSame($cashBefore, app(\App\Services\LedgerService::class)->summary()['cash']);
+        $this->assertSame($cashBefore, app(LedgerService::class)->summary()['cash']);
     }
 }

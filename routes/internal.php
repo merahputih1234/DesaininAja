@@ -27,6 +27,7 @@ Route::middleware(['auth', 'secretary.approval'])->group(function () {
 
     // Pembayaran pesanan dan berkas pesanan
     Route::post('/pesanan/{order}/pembayaran', [PaymentController::class, 'store'])->whereNumber('order')->name('payments.store');
+    Route::post('/pembayaran/{payment}/bukti', [PaymentController::class, 'attachProof'])->whereNumber('payment')->name('payments.proof.store');
     Route::post('/pembayaran/{payment}/balik', [PaymentController::class, 'reverse'])->whereNumber('payment')->name('payments.reverse');
     Route::get('/bukti/pembayaran/{payment}', [PaymentController::class, 'proof'])->whereNumber('payment')->name('payments.proof');
     Route::post('/konfirmasi-pembayaran/{confirmation}/setujui', [PaymentController::class, 'approveConfirmation'])->whereNumber('confirmation')->name('payments.confirmations.approve');

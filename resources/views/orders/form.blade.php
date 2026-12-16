@@ -18,25 +18,27 @@
     @error('from_request')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
     @error('status')<p class="text-sm text-rose-700">{{ $message }}</p>@enderror
 
-    @unless ($editing)
     <fieldset class="space-y-4">
         <legend class="font-display text-lg font-extrabold">Pelanggan</legend>
         <div>
             <label for="customer_id" class="label">Pelanggan yang sudah ada</label>
-            <select id="customer_id" name="customer_id" class="field">
-                <option value="">Pelanggan baru (isi di bawah)</option>
-                @foreach ($customers as $c)<option value="{{ $c->id }}" @selected((string) old('customer_id') === (string) $c->id)>{{ $c->name }}{{ $c->phone ? ' (+' . $c->phone . ')' : '' }}</option>@endforeach
+            <select id="customer_id" name="customer_id" class="field" @required($editing)>
+                @unless ($editing)<option value="">Pelanggan baru (isi di bawah)</option>@endunless
+                @foreach ($customers as $c)<option value="{{ $c->id }}" @selected((string) old('customer_id', $order?->customer_id) === (string) $c->id)>{{ $c->name }}{{ $c->phone ? ' (+' . $c->phone . ')' : '' }}</option>@endforeach
             </select>
             @error('customer_id')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
         </div>
+        @unless ($editing)
         <div class="grid gap-4 sm:grid-cols-3">
             <div><label for="new_name" class="label">Nama pelanggan baru</label><input id="new_name" name="new_name" value="{{ old('new_name', $from?->name) }}" class="field">@error('new_name')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror</div>
             <div><label for="new_phone" class="label">WhatsApp</label><input id="new_phone" name="new_phone" value="{{ old('new_phone', $from?->whatsapp) }}" inputmode="tel" class="field">@error('new_phone')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror</div>
             <div><label for="new_segment" class="label">Jenis</label><select id="new_segment" name="new_segment" class="field">@foreach ($segments as $k => $l)<option value="{{ $k }}" @selected(old('new_segment', $from?->customer_type) === $k)>{{ $l }}</option>@endforeach</select></div>
         </div>
         <p class="text-xs text-navy-500">Nomor WhatsApp yang sudah terdaftar otomatis memakai pelanggan lama, jadi tidak terbentuk pelanggan ganda.</p>
+        @else
+            <p class="text-xs text-navy-500">Untuk mengubah nama atau WhatsApp pelanggan, <a href="{{ route('customers.edit', $order->customer_id) }}" class="font-semibold text-cyan-700 hover:underline">ubah profil pelanggan</a>. Perubahan profil berlaku pada semua pesanan pelanggan tersebut.</p>
+        @endunless
     </fieldset>
-    @endunless
 
     <fieldset class="space-y-4">
         <legend class="font-display text-lg font-extrabold">Layanan dan harga</legend>
@@ -91,6 +93,13 @@
                 <input id="deadline" name="deadline" type="date" value="{{ old('deadline', $order?->deadline_at?->toDateString() ?? $from?->deadline?->toDateString()) }}" class="field">
                 @error('deadline')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
             </div>
+            @if ($editing)
+                <div>
+                    <label for="ordered_at" class="label">Tanggal pesanan</label>
+                    <input id="ordered_at" name="ordered_at" type="date" max="{{ now()->toDateString() }}" value="{{ old('ordered_at', $order->ordered_at?->toDateString()) }}" class="field">
+                    @error('ordered_at')<p class="mt-1 text-sm text-rose-700">{{ $message }}</p>@enderror
+                </div>
+            @endif
         </div>
         @unless ($editing)
         <div>

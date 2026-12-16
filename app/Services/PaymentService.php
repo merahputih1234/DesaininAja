@@ -42,9 +42,15 @@ class PaymentService
         if (! $by->hasRole('admin', 'sekretaris', 'bendahara')) {
             throw new AuthorizationException('Peran Anda tidak boleh mencatat pembayaran.');
         }
+        if ($proof && ! $by->hasRole('admin')) {
+            throw new AuthorizationException('Hanya owner yang boleh menambahkan bukti pembayaran.');
+        }
 
         // Bukti disimpan di disk privat (di luar folder publik).
         $stored = $proof?->store('proofs/payments', 'local');
+        if ($proof && ! $stored) {
+            throw new \RuntimeException('Bukti pembayaran gagal disimpan.');
+        }
         if (! $stored && $copyProofFrom && Storage::disk('local')->exists($copyProofFrom)) {
             $ext = pathinfo($copyProofFrom, PATHINFO_EXTENSION) ?: 'jpg';
             $target = 'proofs/payments/'.uniqid('qris_', true).'.'.$ext;
@@ -97,6 +103,35 @@ class PaymentService
             if ($stored) {
                 Storage::disk('local')->delete($stored);
             }
+            throw $e;
+        }
+    }
+
+    public function attachProof(Payment $payment, UploadedFile $proof, User $by): Payment
+    {
+        if (! $by->hasRole('admin')) {
+            throw new AuthorizationException('Hanya owner yang boleh menambahkan bukti pembayaran.');
+        }
+
+        $stored = $proof->store('proofs/payments', 'local');
+        if (! $stored) {
+            throw new \RuntimeException('Bukti pembayaran gagal disimpan.');
+        }
+
+        try {
+            return DB::transaction(function () use ($payment, $stored, $by) {
+                $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+                if (filled($locked->proof_path)) {
+                    throw ValidationException::withMessages(['proof' => 'Bukti pembayaran sudah tersedia untuk transaksi ini.']);
+                }
+
+                $locked->update(['proof_path' => $stored]);
+                AuditLogger::log('payment.proof_attached', $locked, ['proof_path' => null], ['proof_path' => $stored], $by->id);
+
+                return $locked;
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($stored);
             throw $e;
         }
     }

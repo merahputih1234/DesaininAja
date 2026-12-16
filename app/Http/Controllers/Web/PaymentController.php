@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +24,9 @@ class PaymentController extends Controller
 
     public function store(Request $request, int $order): RedirectResponse
     {
-        abort_unless($request->user()->hasRole('admin', 'sekretaris', 'bendahara'), 403);
+        $user = $request->user();
+        abort_unless($user->hasRole('admin', 'sekretaris', 'bendahara'), 403);
+        abort_if($request->hasFile('proof') && ! $user->hasRole('admin'), 403, 'Hanya owner yang boleh menambahkan bukti pembayaran.');
         $order = Order::findOrFail($order);
 
         $data = $request->validate([
@@ -46,13 +49,34 @@ class PaymentController extends Controller
         }
 
         try {
-            $payment = $this->payments->record($order, $data, $request->user(), $request->file('proof'));
+            $payment = $this->payments->record($order, $data, $user, $request->file('proof'));
         } catch (ValidationException $e) {
             Cache::forget($token);
             throw $e;
         }
 
         return redirect()->route('orders.show', $order->id)->with('status', PaymentService::TYPES[$payment->type].' Rp'.number_format($payment->amount, 0, ',', '.').' dicatat dan masuk ke kas.');
+    }
+
+    public function attachProof(Request $request, int $payment): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole('admin'), 403, 'Hanya owner yang boleh menambahkan bukti pembayaran.');
+        $payment = Payment::findOrFail($payment);
+        $data = $request->validate([
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+        ], [
+            'proof.required' => 'Pilih berkas bukti pembayaran.',
+            'proof.max' => 'Ukuran bukti maksimal 5 MB.',
+            'proof.mimes' => 'Bukti harus berupa JPG, PNG, WEBP, atau PDF.',
+        ]);
+        $proof = $data['proof'] ?? null;
+        if (! $proof instanceof UploadedFile) {
+            throw ValidationException::withMessages(['proof' => 'Berkas bukti pembayaran tidak valid.']);
+        }
+
+        $payment = $this->payments->attachProof($payment, $proof, $request->user());
+
+        return redirect()->route('orders.show', $payment->order_id)->with('status', 'Bukti pembayaran berhasil ditambahkan.');
     }
 
     public function approveConfirmation(Request $request, int $confirmation): RedirectResponse

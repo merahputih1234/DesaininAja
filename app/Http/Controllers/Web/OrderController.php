@@ -115,6 +115,7 @@ class OrderController extends Controller
         $user = $request->user();
         $order = $this->findVisible($request, $order);
         $isAdmin = $user->hasRole('admin', 'sekretaris');
+        $isOwner = $user->hasRole('admin');
         $canSeePrice = $user->hasRole('admin', 'sekretaris', 'bendahara');
         $paid = $canSeePrice ? $this->payments->paidAmount($order->id) : 0;
         $remaining = max(0, (int) $order->total_price - $paid);
@@ -182,6 +183,7 @@ class OrderController extends Controller
             'next' => $this->orders->allowedNext($order, $user),
             'canSeePrice' => $canSeePrice,
             'isAdmin' => $isAdmin,
+            'isOwner' => $isOwner,
             'canEdit' => $isAdmin && ! $this->orders->isTerminal($order->status),
             'history' => $isAdmin ? DB::table('audit_logs as a')->leftJoin('users as u', 'u.id', '=', 'a.user_id')
                 ->where('a.entity_type', 'Order')->where('a.entity_id', $order->id)
@@ -311,6 +313,7 @@ class OrderController extends Controller
     private function validated(Request $request, bool $creating, bool $withItems): array
     {
         $rules = [
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
             'designer_id' => ['nullable', 'integer', 'exists:employees,id'],
             'deadline' => $creating ? ['nullable', 'date', 'after_or_equal:today'] : ['nullable', 'date'],
             'brief' => ['nullable', 'string', 'max:2000'],
@@ -333,7 +336,6 @@ class OrderController extends Controller
 
         if ($creating) {
             $rules += [
-                'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->whereNull('deleted_at')],
                 'new_name' => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
                 'new_phone' => ['nullable', 'regex:'.self::PHONE_REGEX],
                 'new_segment' => ['nullable', Rule::in(array_keys(OrderRequest::CUSTOMER_TYPES))],
@@ -341,6 +343,8 @@ class OrderController extends Controller
                 '_once' => ['required', 'string', 'max:64'],
                 'from_request' => ['nullable', 'integer', 'exists:order_requests,id'],
             ];
+        } else {
+            $rules['ordered_at'] = ['nullable', 'date', 'before_or_equal:today'];
         }
 
         return $request->validate($rules, [
