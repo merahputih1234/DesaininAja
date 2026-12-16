@@ -135,7 +135,11 @@
                 @foreach ($nav as $route => $label)
                     <a href="{{ route($route) }}" class="flex min-h-[44px] items-center hover:text-aqua hover:underline">{{ $label }}</a>
                 @endforeach
-                <a href="{{ url('/login') }}" class="flex min-h-[44px] items-center hover:text-aqua hover:underline">Login tim</a>
+                @auth
+                    <a href="{{ route(auth()->user()->homeRoute()) }}" class="flex min-h-[44px] items-center hover:text-aqua hover:underline">Dashboard tim</a>
+                @else
+                    <a href="{{ route('login') }}" class="flex min-h-[44px] items-center hover:text-aqua hover:underline">Login tim</a>
+                @endauth
             </div>
         </div>
     </div>

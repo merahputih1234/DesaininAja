@@ -26,6 +26,21 @@ class DashboardWebTest extends TestCase
         $this->get('/karyawan')->assertRedirect('/login');
     }
 
+    public function test_authenticated_admin_visiting_login_is_redirected_to_admin_dashboard(): void
+    {
+        $this->admin()->get('/login')
+            ->assertRedirect(route('dashboard.admin'));
+    }
+
+    public function test_authenticated_admin_sees_dashboard_link_on_public_site(): void
+    {
+        $this->admin()->get('/')
+            ->assertOk()
+            ->assertSee(route('dashboard.admin'), false)
+            ->assertSeeText('Dashboard tim')
+            ->assertDontSeeText('Login tim');
+    }
+
     public function test_admin_sees_admin_dashboard_and_is_blocked_from_other_role_dashboards(): void
     {
         $this->admin()->get('/admin')
