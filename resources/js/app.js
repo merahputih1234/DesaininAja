@@ -146,6 +146,24 @@ function initWebsiteAnimations() {
             }
         });
 
+        let revealCheckScheduled = false;
+        window.addEventListener('scroll', () => {
+            if (revealCheckScheduled) return;
+
+            revealCheckScheduled = true;
+            requestAnimationFrame(() => {
+                revealCheckScheduled = false;
+
+                revealEls.forEach((el) => {
+                    if (el.classList.contains('is-visible')) return;
+                    if (el.getBoundingClientRect().top >= window.innerHeight * 1.15) return;
+
+                    revealElement(el);
+                    observer.unobserve(el);
+                });
+            });
+        }, { passive: true });
+
         // Fallback agar elemen panjang tidak pernah tertahan tersembunyi
         setTimeout(() => {
             revealEls.forEach((el) => {
