@@ -51,7 +51,7 @@
     $stepBorders = ['border-cobalt', 'border-aqua', 'border-sun', 'border-coral'];
 @endphp
 
-<section class="pub-wrap py-6 sm:py-8 lg:max-w-[848px]">
+<section class="pub-wrap py-6 sm:py-8 lg:max-w-[1136px]">
     <a href="{{ route('public.order') }}" aria-label="Pesan desain dari banner promosi DesaininAja" class="block overflow-hidden rounded-[20px] shadow-[0_14px_32px_rgba(10,18,48,0.12)] ring-1 ring-ink/5 transition-transform duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(10,18,48,0.16)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cobalt sm:rounded-[24px]">
         <img
             src="{{ asset('images/desaininaja-promo-banner.jpeg') }}"
@@ -63,7 +63,7 @@
     </a>
 </section>
 
-<section id="layanan" class="pub-wrap flex flex-col gap-7 py-10 sm:gap-8 sm:py-12 lg:max-w-[848px] lg:py-14">
+<section id="layanan" class="pub-wrap flex flex-col gap-7 py-10 sm:gap-8 sm:py-12 lg:max-w-[1136px] lg:py-14">
     <div data-reveal class="flex flex-col items-start justify-between gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:gap-4">
         <h2 class="font-display text-4xl font-extrabold tracking-tight sm:text-[48px]">{{ Site::text('home_services_title') }}</h2>
         <p class="text-sm text-ink/80 sm:text-base">{{ Site::text('home_services_note', null, ['{express}' => Site::rupiah($expressFee)]) }}</p>
