@@ -42,62 +42,19 @@
             </div>
         </div>
 
-        <div class="anim-hero-2 relative mx-auto flex min-h-[300px] w-full max-w-[500px] items-center justify-center sm:min-h-[380px] lg:min-h-[420px]">
-            <div aria-hidden="true" class="absolute left-1/2 top-1/2 size-[min(82vw,390px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/5 shadow-[0_0_70px_rgba(34,211,238,0.18)]"></div>
-            <div class="anim-float-soft relative z-10 flex h-[280px] w-[210px] items-end justify-center overflow-hidden rounded-[27px] border-[7px] border-white/90 bg-[#d5d2cd] shadow-[0_28px_70px_rgba(5,10,50,0.3)] sm:h-[365px] sm:w-[274px]">
-                <img
-                    src="{{ asset('images/desaininaja-mascot.png') }}"
-                    alt="Maskot DesaininAja membawa tablet desain"
-                    class="h-full w-full object-contain"
-                    fetchpriority="high"
-                >
-            </div>
-            <figure aria-hidden="true" class="absolute left-0 top-[7%] z-20 w-[94px] -rotate-6 rounded-[14px] border border-white/70 bg-white p-1.5 shadow-xl sm:left-[2%] sm:w-[132px] sm:rounded-2xl sm:p-2">
-                <div class="relative flex aspect-[0.86] flex-col overflow-hidden rounded-[9px] bg-gradient-to-br from-amber-200 via-orange-300 to-rose-500 p-2 text-[#421e18] sm:rounded-xl sm:p-2.5">
-                    <span class="text-[7px] font-extrabold uppercase tracking-[0.14em] sm:text-[9px]">Kedai kopi</span>
-                    <span class="mt-3 font-display text-[15px] font-extrabold leading-[0.95] sm:text-[21px]">Kopi<br>Sore</span>
-                    <span class="absolute bottom-2 left-2 rounded-full bg-white px-1.5 py-1 text-[6px] font-extrabold sm:text-[8px]">PROMO 20%</span>
-                    <span class="absolute bottom-1 right-1 size-7 rounded-full border-2 border-white/80 bg-amber-950/85 sm:size-9"></span>
-                </div>
-                <figcaption class="pt-1 text-center text-[7px] font-extrabold text-ink sm:text-[9px]">POSTER PROMO</figcaption>
-            </figure>
-
-            <figure aria-hidden="true" class="absolute right-0 top-[5%] z-20 w-[96px] rotate-6 rounded-[14px] border border-white/70 bg-white p-1.5 shadow-xl sm:right-[2%] sm:w-[132px] sm:rounded-2xl sm:p-2">
-                <div class="aspect-[0.86] rounded-[9px] bg-[#f7f8fc] p-2 sm:rounded-xl sm:p-2.5">
-                    <div class="flex items-center gap-1.5">
-                        <span class="size-6 rounded-full bg-cobalt/15 sm:size-8"></span>
-                        <span class="flex flex-1 flex-col gap-1">
-                            <span class="h-1.5 w-10 rounded-full bg-ink/70"></span>
-                            <span class="h-1 w-7 rounded-full bg-ink/20"></span>
-                        </span>
-                    </div>
-                    <span class="mt-2 block font-display text-[10px] font-extrabold text-cobalt sm:text-xs">CV KREATIF</span>
-                    <span class="mt-1 block h-1 w-full rounded-full bg-ink/15"></span>
-                    <span class="mt-1 block h-1 w-4/5 rounded-full bg-ink/15"></span>
-                    <span class="mt-1 block h-1 w-3/5 rounded-full bg-ink/15"></span>
-                    <span class="mt-2 block h-4 rounded-md bg-sun/70 sm:h-5"></span>
-                </div>
-                <figcaption class="pt-1 text-center text-[7px] font-extrabold text-ink sm:text-[9px]">CV & PORTOFOLIO</figcaption>
-            </figure>
-
-            <figure aria-hidden="true" class="absolute bottom-[8%] left-[3%] z-20 hidden w-[132px] rotate-3 rounded-2xl border border-white/70 bg-white p-2 shadow-xl sm:block">
-                <div class="relative flex aspect-[1.05] flex-col justify-end overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-fuchsia-600 to-orange-400 p-2.5 text-white">
-                    <span class="absolute right-2 top-2 size-8 rounded-full border-4 border-white/40"></span>
-                    <span class="text-[8px] font-extrabold uppercase tracking-[0.15em]">Pentas seni</span>
-                    <span class="font-display text-[18px] font-extrabold leading-none">EVENT<br>POSTER</span>
-                    <span class="mt-1 text-[7px] font-semibold text-white/80">MUSIK · KREATIVITAS · KAMPUS</span>
-                </div>
-                <figcaption class="pt-1 text-center text-[9px] font-extrabold text-ink">POSTER EVENT</figcaption>
-            </figure>
-
-            <figure aria-hidden="true" class="absolute bottom-[9%] right-0 z-20 hidden w-[136px] -rotate-3 rounded-2xl border border-white/70 bg-white p-2 shadow-xl sm:block">
-                <div class="relative flex aspect-[1.2] flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500 to-teal-800 p-2.5 text-white">
-                    <span class="text-[8px] font-extrabold uppercase tracking-[0.14em]">Toko pilihan</span>
-                    <span class="font-display text-[15px] font-extrabold leading-none">BANNER<br>TOKO</span>
-                    <span class="flex h-5 items-center justify-center rounded-md bg-sun text-[7px] font-extrabold text-ink">PROMO HARI INI</span>
-                </div>
-                <figcaption class="pt-1 text-center text-[9px] font-extrabold text-ink">BANNER TOKO</figcaption>
-            </figure>
+        <div class="anim-hero-2 relative mx-auto flex aspect-[1.49] w-full max-w-[560px] items-center justify-center">
+            <img
+                src="{{ asset('images/hero-poster-splash.png') }}"
+                alt=""
+                aria-hidden="true"
+                class="hero-poster-art absolute inset-0 z-0 h-full w-full object-contain"
+                fetchpriority="high"
+            >
+            <img
+                src="{{ asset('images/desaininaja-mascot.png') }}"
+                alt="Maskot DesaininAja membawa tablet desain"
+                class="anim-float-soft absolute bottom-0 left-1/2 z-10 h-full w-auto max-w-[52%] -translate-x-1/2 object-contain drop-shadow-[0_18px_22px_rgba(5,10,50,0.24)]"
+            >
         </div>
     </div>
 </header>

@@ -65,6 +65,10 @@ html {
     .pub-panel {
         @apply rounded-[22px] border border-[#e4e9f2] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.045)];
     }
+    .hero-poster-art {
+        -webkit-mask-image: radial-gradient(ellipse 22% 51% at 54% 52%, transparent 99%, #000 100%);
+        mask-image: radial-gradient(ellipse 22% 51% at 54% 52%, transparent 99%, #000 100%);
+    }
     .field {
         @apply mt-1 block w-full rounded-lg border border-navy-100 bg-white px-3 py-2.5 text-sm text-navy-900 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30;
     }
