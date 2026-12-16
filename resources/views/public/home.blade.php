@@ -24,24 +24,13 @@
         </div>
     </div>
 
-    <div aria-label="Ilustrasi contoh poster, CV, dan ID card" role="img" data-hero-collage class="anim-hero-2 relative h-[460px] min-w-[280px] flex-[1_1_320px] text-ink">
-        <div data-depth="10" class="anim-float-card-1 absolute left-[2%] top-[50px] flex h-[340px] w-[56%] -rotate-[7deg] flex-col gap-2.5 rounded-xl bg-sun p-[18px] shadow-[0_18px_40px_rgba(5,10,50,0.35)]">
-            <div class="font-display text-[44px] font-extrabold leading-[0.92] tracking-tight sm:text-[54px]">{{ Site::text('hero_card_1_title') }}</div>
-            <div class="mt-auto size-[110px] self-end rounded-full bg-coral transition-transform duration-500 sm:size-[120px]"></div>
-        </div>
-        <div data-depth="-14" class="anim-float-card-2 absolute right-[2%] top-[10px] flex h-[270px] w-[46%] rotate-[6deg] flex-col gap-2.5 rounded-xl bg-white p-[18px] shadow-[0_18px_40px_rgba(5,10,50,0.35)]">
-            <div class="size-[52px] rounded-full bg-cobalt"></div>
-            <div class="font-display text-[22px] font-extrabold tracking-tight">{{ Site::text('hero_card_2_title') }}</div>
-            <div class="h-[7px] rounded bg-[#c9d0e4]"></div>
-            <div class="h-[7px] w-4/5 rounded bg-[#c9d0e4]"></div>
-            <div class="h-[7px] w-[90%] rounded bg-[#c9d0e4]"></div>
-            <div class="h-[7px] w-3/5 rounded bg-[#c9d0e4]"></div>
-        </div>
-        <div data-depth="18" class="anim-float-card-3 absolute bottom-0 right-[12%] flex h-[210px] w-[44%] -rotate-[3deg] flex-col items-center gap-2.5 rounded-xl bg-aqua p-[18px] text-center shadow-[0_18px_40px_rgba(5,10,50,0.35)]">
-            <div class="h-2 w-[50px] rounded bg-ink"></div>
-            <div class="font-display text-[36px] font-extrabold leading-none tracking-tight sm:text-[44px]">{{ Site::text('hero_card_3_title') }}</div>
-            <div class="font-display text-lg font-semibold tracking-tight">{{ Site::text('hero_card_3_subtitle') }}</div>
-        </div>
+    <div class="anim-hero-2 anim-float-soft relative h-[420px] min-w-[280px] flex-[1_1_320px] sm:h-[480px]">
+        <img
+            src="{{ asset('images/desaininaja-mascot.png') }}"
+            alt="Maskot DesaininAja membawa tablet desain"
+            class="h-full w-full object-contain drop-shadow-[0_18px_32px_rgba(5,10,50,0.25)]"
+            fetchpriority="high"
+        >
     </div>
 </header>
 @endsection
@@ -56,6 +45,18 @@
     ];
     $stepBorders = ['border-cobalt', 'border-aqua', 'border-sun', 'border-coral'];
 @endphp
+
+<section class="pub-wrap py-8 sm:py-12">
+    <a href="{{ route('public.order') }}" aria-label="Pesan desain dari banner promosi DesaininAja" class="block overflow-hidden rounded-[24px] shadow-[0_18px_40px_rgba(10,18,48,0.16)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cobalt">
+        <img
+            src="{{ asset('images/desaininaja-promo-banner.jpeg') }}"
+            alt="Banner promosi DesaininAja: jasa poster, feeds, CV, banner, dan atribut event mulai Rp25.000"
+            class="h-auto w-full"
+            loading="lazy"
+            decoding="async"
+        >
+    </a>
+</section>
 
 <section id="layanan" class="pub-wrap flex flex-col gap-8 py-20">
     <div data-reveal class="flex flex-wrap items-end justify-between gap-4">
