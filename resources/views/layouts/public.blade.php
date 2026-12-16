@@ -13,7 +13,9 @@
     $wa = Site::whatsappUrl('Halo DesaininAja, saya ingin tanya soal desain.');
     $ig = Site::instagramUrl();
     $bandClass = trim($__env->yieldContent('band_class', 'bg-cobalt text-white'));
+    $isHome = request()->routeIs('public.home');
     $isDarkBand = str_contains($bandClass, 'text-white');
+    $isDarkNav = ! $isHome && $isDarkBand;
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -34,46 +36,96 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-white font-[Figtree,sans-serif] text-ink antialiased">
+<body @class([
+    'min-h-screen font-[Figtree,sans-serif] text-ink antialiased',
+    'bg-[#f3f6fb]' => $isHome,
+    'bg-white' => ! $isHome,
+])>
+<div @class([
+    'min-h-screen bg-white',
+    'mx-auto max-w-[1440px] overflow-hidden shadow-[0_24px_80px_rgba(15,23,42,0.12)] ring-1 ring-ink/5 sm:my-7 sm:rounded-[30px]' => $isHome,
+])>
 <div class="scroll-progress-bar" data-scroll-progress aria-hidden="true"></div>
 <a href="#isi" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-ink">Lewati ke isi</a>
 
 <div class="{{ $bandClass }} overflow-x-clip">
-    <nav class="pub-wrap flex items-center justify-between gap-4 py-4 sm:py-5" aria-label="Menu utama">
-        <a href="{{ route('public.home') }}" class="group flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-tight hover:no-underline">
-            <img src="{{ asset('images/logo-desaininaja.png') }}" alt="Logo DesaininAja" class="size-10 rounded-full bg-white object-cover shadow-sm transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105">
-            <span>DesaininAja</span>
-        </a>
+    <nav @class([
+        'w-full',
+        'bg-white text-ink shadow-[0_2px_16px_rgba(15,23,42,0.06)]' => $isHome,
+    ]) aria-label="Menu utama">
+        <div @class([
+            'pub-wrap flex items-center justify-between gap-4',
+            'py-3 sm:py-3.5' => $isHome,
+            'py-4 sm:py-5' => ! $isHome,
+        ])>
+            <a href="{{ route('public.home') }}" class="group flex shrink-0 items-center gap-2.5 font-display text-xl font-extrabold tracking-tight hover:no-underline sm:text-2xl">
+                <img src="{{ asset('images/logo-desaininaja.png') }}" alt="Logo DesaininAja" class="size-9 rounded-full bg-white object-cover shadow-sm transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105 sm:size-10">
+                <span>Desainin<span @class(['text-cobalt' => $isHome])>Aja</span></span>
+            </a>
 
-        <div class="hidden items-center gap-4 text-sm font-semibold xl:flex 2xl:gap-5">
-            @foreach ($nav as $route => $label)
-                <a href="{{ route($route) }}" class="nav-link-anim" @if(request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
-            @endforeach
-        </div>
+            <div @class([
+                'hidden items-center font-semibold',
+                'lg:flex lg:gap-2 lg:text-[10px] xl:gap-3 xl:text-xs 2xl:gap-5 2xl:text-sm' => $isHome,
+                'xl:flex xl:gap-4 xl:text-sm 2xl:gap-5' => ! $isHome,
+            ])>
+                @foreach ($nav as $route => $label)
+                    <a href="{{ route($route) }}" class="nav-link-anim whitespace-nowrap" @if(request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </div>
 
-        <div class="flex items-center gap-3">
-            <a href="{{ route('public.order') }}" @class([
-                'pub-btn hidden xl:inline-flex',
-                'bg-sun text-ink' => $isDarkBand,
-                'bg-ink text-white' => ! $isDarkBand,
-            ])>Pesan desain</a>
-
-            <details class="relative xl:hidden">
-                <summary @class([
-                    'cursor-pointer list-none rounded-full px-4 py-2 text-sm font-semibold',
-                    'border border-white/40 text-white' => $isDarkBand,
-                    'border border-ink/25 text-ink' => ! $isDarkBand,
-                ])>Menu</summary>
-                <div class="absolute right-0 z-40 mt-2 w-60 rounded-2xl border border-[#dfe4f5] bg-white p-2 text-ink shadow-xl">
-                    @foreach ($nav as $route => $label)
-                        <a href="{{ route($route) }}" @class([
-                            'block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-mist',
-                            'bg-mist text-cobalt' => request()->routeIs($route),
-                        ])>{{ $label }}</a>
-                    @endforeach
-                    <a href="{{ route('public.order') }}" class="mt-1 block rounded-xl bg-sun px-3 py-2.5 text-center text-sm font-bold text-ink">Pesan desain</a>
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+                <div @class([
+                    'hidden items-center gap-1.5',
+                    'lg:flex' => $isHome,
+                ])>
+                    @if ($wa)
+                        <a href="{{ $wa }}" aria-label="Hubungi DesaininAja melalui WhatsApp" title="WhatsApp" class="inline-flex size-8 items-center justify-center rounded-full border border-emerald-100 bg-white text-emerald-600 transition hover:-translate-y-0.5 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt" target="_blank" rel="noopener">
+                            <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 11.5a8.3 8.3 0 0 1-12.5 7.1L3 20l1.5-4.3A8.3 8.3 0 1 1 20 11.5Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.8 8.6c.4 2.4 2.2 4.2 4.6 4.6l1-1 1.9.9-.2 1.4c-.1.5-.6.8-1.1.8-3.8-.4-6.7-3.3-7.1-7.1-.1-.5.3-1 .8-1.1l1.4-.2.9 1.9-1 1Z" />
+                            </svg>
+                        </a>
+                    @endif
+                    @if ($ig)
+                        <a href="{{ $ig }}" aria-label="Buka Instagram DesaininAja" title="Instagram" class="inline-flex size-8 items-center justify-center rounded-full border border-rose-100 bg-white text-rose-500 transition hover:-translate-y-0.5 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt" target="_blank" rel="noopener">
+                            <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <rect width="17" height="17" x="3.5" y="3.5" rx="5" />
+                                <circle cx="12" cy="12" r="3.5" />
+                                <circle cx="17.5" cy="6.8" r=".7" fill="currentColor" stroke="none" />
+                            </svg>
+                        </a>
+                    @endif
                 </div>
-            </details>
+
+                <a href="{{ route('public.order') }}" @class([
+                    'pub-btn hidden',
+                    'lg:inline-flex lg:min-h-9 lg:px-3 lg:text-xs xl:px-4' => $isHome,
+                    'xl:inline-flex' => ! $isHome,
+                    'bg-sun text-ink' => $isDarkBand,
+                    'bg-ink text-white' => ! $isDarkBand,
+                ])>Pesan desain <span aria-hidden="true" class="ml-1">&rarr;</span></a>
+
+                <details @class([
+                    'relative',
+                    'lg:hidden' => $isHome,
+                    'xl:hidden' => ! $isHome,
+                ])>
+                    <summary @class([
+                        'cursor-pointer list-none rounded-full px-4 py-2 text-sm font-semibold',
+                        'border border-white/40 text-white' => $isDarkNav,
+                        'border border-ink/20 text-ink' => ! $isDarkNav,
+                    ])>Menu</summary>
+                    <div class="absolute right-0 z-40 mt-2 w-60 rounded-2xl border border-[#dfe4f5] bg-white p-2 text-ink shadow-xl">
+                        @foreach ($nav as $route => $label)
+                            <a href="{{ route($route) }}" @class([
+                                'block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-mist',
+                                'bg-mist text-cobalt' => request()->routeIs($route),
+                            ])>{{ $label }}</a>
+                        @endforeach
+                        <a href="{{ route('public.order') }}" class="mt-1 block rounded-xl bg-sun px-3 py-2.5 text-center text-sm font-bold text-ink">Pesan desain</a>
+                    </div>
+                </details>
+            </div>
         </div>
     </nav>
 
@@ -119,5 +171,6 @@
     </div>
     <div class="border-t border-[#26345c] py-6 text-center text-xs text-[#a9b4d6]">&copy; {{ date('Y') }} DesaininAja</div>
 </footer>
+</div>
 </body>
 </html>
