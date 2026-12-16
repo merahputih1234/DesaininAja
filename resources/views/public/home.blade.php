@@ -43,13 +43,18 @@
         </div>
 
         <div class="anim-hero-2 relative mx-auto flex aspect-[1.49] w-full max-w-[560px] items-center justify-center">
-            <img
-                src="{{ asset('images/hero-poster-splash.png') }}"
-                alt=""
-                aria-hidden="true"
-                class="hero-poster-art absolute inset-0 z-0 h-full w-full object-contain"
-                fetchpriority="high"
-            >
+            <svg aria-hidden="true" class="absolute inset-0 z-0 h-full w-full" viewBox="0 0 1146 768" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <mask id="hero-reference-mascot-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="1146" height="768" style="mask-type: luminance;">
+                        <rect width="1146" height="768" fill="white" />
+                        <path fill="black" d="M615 80C572 80 536 101 518 134C502 164 508 199 528 224C510 243 488 268 471 300L438 359C427 379 432 399 451 414L485 439C477 454 474 473 481 490L503 537C512 557 527 576 544 590L544 673C525 684 508 701 499 719C490 738 502 752 523 757L603 767C636 770 676 764 698 756C718 749 721 733 710 716C699 700 680 684 661 672L668 558L694 585C707 598 725 596 740 582L771 548C782 536 789 523 793 509C811 505 827 492 833 475C839 459 828 445 807 434L829 395C839 377 836 360 822 347L786 315C777 286 759 260 739 237C753 214 758 189 750 164C741 135 719 110 692 96C669 84 642 78 615 80Z" />
+                        <path fill="black" d="M548 317C527 316 507 328 489 347L434 400C422 412 422 430 434 443L478 491C462 498 454 512 458 527C462 543 477 554 493 558L541 548L588 493L583 354Z" />
+                        <path fill="black" d="M564 470L624 483C640 487 650 501 646 517L631 573C627 589 612 597 596 593L471 566C454 562 447 544 454 529L473 493C480 479 496 471 512 469Z" />
+                        <path fill="black" d="M710 282C739 281 764 293 784 314L826 350C840 362 841 380 831 396L800 440C818 447 828 461 824 477C820 494 804 505 786 508L756 527C739 536 720 532 707 518L674 482L683 350Z" />
+                    </mask>
+                </defs>
+                <image href="{{ asset('images/hero-poster-splash.png') }}" width="1146" height="768" mask="url(#hero-reference-mascot-cutout)" />
+            </svg>
             <img
                 src="{{ asset('images/desaininaja-mascot.png') }}"
                 alt="Maskot DesaininAja membawa tablet desain"
